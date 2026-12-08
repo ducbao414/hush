@@ -27,6 +27,17 @@ final class DictationEntry {
 
     static let historyLimit = 50
 
+    /// Deletes every entry and the recordings linked to them.
+    @MainActor
+    static func deleteAll(in context: ModelContext) {
+        let all = (try? context.fetch(FetchDescriptor<DictationEntry>())) ?? []
+        for entry in all {
+            if let name = entry.audioFileName { RecordingStore.delete(fileName: name) }
+            context.delete(entry)
+        }
+        try? context.save()
+    }
+
     /// Inserts `entry` and deletes everything beyond the newest `historyLimit`.
     @MainActor
     static func insert(_ entry: DictationEntry, into context: ModelContext) {

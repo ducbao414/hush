@@ -1,6 +1,7 @@
+import SwiftData
 import SwiftUI
 
-/// Hush's main screen: keyboard status, anything left to set up, and a field to try the keyboard.
+/// Hush's main screen: anything left to set up, a field to try the keyboard, and recent dictations.
 struct HomeView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(KeyboardSession.self) private var keyboard
@@ -8,6 +9,7 @@ struct HomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var setup = SetupStatus.current()
     @State private var tryText = ""
+    @Query(sort: \DictationEntry.createdAt, order: .reverse) private var history: [DictationEntry]
 
     var body: some View {
         NavigationStack {
@@ -45,6 +47,29 @@ struct HomeView: View {
                     Text("Try it")
                 } footer: {
                     Text("Opening Hush readies the keyboard's mic. If it has turned off, tapping the mic opens Hush for a moment; tap ◀ to go back. Leave Hush in the background afterwards: swiping it away turns the mic off.")
+                }
+
+                if settings.keepHistory || !history.isEmpty {
+                    Section {
+                        if history.isEmpty {
+                            Text("Your dictations show up here, so you can copy one again if it didn't land where you were typing.")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        } else {
+                            ForEach(history.prefix(3)) { entry in
+                                HistoryRow(entry: entry)
+                            }
+                            if history.count > 3 {
+                                NavigationLink("See all \(history.count)") { HistoryView() }
+                            }
+                        }
+                    } header: {
+                        Text("Recent dictations")
+                    } footer: {
+                        if !history.isEmpty {
+                            Text(settings.keepHistory ? "Tap to copy; touch and hold for more." : "History is off; these are from before. Clear them in Settings.")
+                        }
+                    }
                 }
             }
             .navigationTitle("Hush")

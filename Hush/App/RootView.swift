@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum AppTab: Hashable { case home, history, settings }
+enum AppTab: Hashable { case home, settings }
 
 struct RootView: View {
     @Environment(AppSettings.self) private var settings
@@ -14,9 +14,6 @@ struct RootView: View {
         TabView(selection: $tab) {
             Tab("Home", systemImage: "keyboard", value: .home) {
                 HomeView()
-            }
-            Tab("History", systemImage: "clock.arrow.circlepath", value: .history) {
-                HistoryView()
             }
             Tab("Settings", systemImage: "gearshape", value: .settings) {
                 SettingsView()

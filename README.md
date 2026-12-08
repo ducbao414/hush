@@ -1,6 +1,6 @@
 # Hush
 
-Personal iOS dictation **keyboard**. The Hush app is its companion: it records and processes in the background, and holds setup, history and settings. See `hush-spec.md`.
+Personal iOS dictation **keyboard**. The Hush app is its companion: it records and processes in the background, and holds setup, recent dictations (history, optional) and settings. See `hush-spec.md`.
 
 ## Pipeline
 1. **Record** the mic to memory as 16 kHz mono (started/stopped from the keyboard; no live transcript).

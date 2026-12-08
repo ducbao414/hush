@@ -126,7 +126,7 @@ final class DictationController {
         let processingNote = stages.joined(separator: " → ")
         if interrupted, notice == nil { notice = "Recording was interrupted. Kept what was said so far." }
 
-        // 3. History (+ saved recording for accuracy testing).
+        // 3. History (+ saved recording for accuracy testing, which works with history off too).
         let entry = DictationEntry(raw: draft, cleaned: cleaned, mode: mode, errorMessage: errorMessage)
         entry.processingNote = processingNote
         if settings.saveRecordings {
@@ -137,7 +137,7 @@ final class DictationController {
                 processingNote: processingNote
             ))
         }
-        DictationEntry.insert(entry, into: modelContext)
+        if settings.keepHistory { DictationEntry.insert(entry, into: modelContext) }
 
         finish(.init(text: cleaned ?? draft, message: notice ?? (settings.showProcessingDetails ? processingNote : nil)))
     }

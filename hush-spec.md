@@ -56,7 +56,9 @@ Skippable; reopenable from Settings › Keyboard › Show setup guide, or by the
 - Any session start error; speech model download/load/failure + Retry. (No mic-on status: the orange dot covers it.)
 - A **Try it** field.
 
-### History
+### History (on Home)
+- No History tab: Home has a **Recent dictations** section (newest 3, "See all" opens the full list).
+- Settings › History: **Keep history** (default on; off stops new entries, existing ones stay) and **Clear history** (also deletes their recordings). Save recordings works independently.
 - Keep the last 50 dictations (raw + cleaned + timestamp + processing note) using SwiftData. Tap to copy, swipe to delete.
 
 ### Settings
@@ -66,7 +68,7 @@ Skippable; reopenable from Settings › Keyboard › Show setup guide, or by the
 - **Custom vocabulary**: one term per line, sent to Gemini only (Parakeet's own vocabulary boosting misfired in testing).
 - **Keyboard**: "Ready the keyboard when Hush opens" (default on), how long the mic stays ready (5/15/30/60 min or until turned off; default 15), Show setup guide.
 - **Speech model**: Parakeet status (downloading / loading / ready / failed + Retry).
-- **Accuracy testing**: Show processing details (stages + timings in History and on the keyboard; default on during development), Save recordings (16 kHz WAV + JSON sidecar; export as zip; delete all).
+- **Accuracy testing**: Show processing details (stages + timings in Recent dictations and on the keyboard; default on during development), Save recordings (16 kHz WAV + JSON sidecar; export as zip; delete all).
 
 ### Pipeline behavior
 - Dictation can't start until Parakeet is loaded; the keyboard shows the download progress instead.
@@ -164,7 +166,7 @@ Goal: dictate directly into any app's text field, Wispr Flow style: tap the mic 
    - Settings › Typing: Auto-Correction, Auto-Capitalization, "." Shortcut, Key Haptics (stored in the App Group; without Full Access the keyboard uses the defaults).
    - Not yet: swipe typing, next-word prediction, emoji (use 🌐 to reach the emoji keyboard), other languages.
 4. **Session start.** From the keyboard's mic (below), or, if "Ready the keyboard when Hush opens" is on (the default; turn it off so the orange dot shows only around use), whenever Hush opens, including right after the setup guide finishes. A session is the mic open with samples discarded ("standby"), so recording can later start from the background. If no session is on, the keyboard's mic opens `hush://session` (via the responder chain, since `UIApplication.open` is unavailable to extensions); Hush starts the session and starts recording, and the user taps the system ◀ link to return.
-5. **During a session.** The keyboard sends explicit **start / stop / cancel** commands as Darwin notifications (`CFNotificationCenterGetDarwinNotifyCenter`); Hush ignores commands that don't fit its state. Hush mirrors its state (idle / listening / transcribing / cleaning, not-ready reason, a heartbeat every 2 s, short notices) to App Group `UserDefaults` and posts a Darwin notification on changes. On finish, Hush writes the result (cleaned text, or the Parakeet draft) to the App Group; the keyboard inserts it with `textDocumentProxy.insertText(_:)`, adding a leading space when needed. Each result is inserted once, and never if older than 2 minutes. If the keyboard is dismissed mid-dictation, Hush finishes it and the text is inserted when the keyboard comes back within 2 minutes (it's also in History).
+5. **During a session.** The keyboard sends explicit **start / stop / cancel** commands as Darwin notifications (`CFNotificationCenterGetDarwinNotifyCenter`); Hush ignores commands that don't fit its state. Hush mirrors its state (idle / listening / transcribing / cleaning, not-ready reason, a heartbeat every 2 s, short notices) to App Group `UserDefaults` and posts a Darwin notification on changes. On finish, Hush writes the result (cleaned text, or the Parakeet draft) to the App Group; the keyboard inserts it with `textDocumentProxy.insertText(_:)`, adding a leading space when needed. Each result is inserted once, and never if older than 2 minutes. If the keyboard is dismissed mid-dictation, Hush finishes it and the text is inserted when the keyboard comes back within 2 minutes (it's also in Home › Recent dictations).
 6. **Session end.** After a configurable time without use (5/15/30/60 min, or until turned off; default 15), from Settings › Keyboard › Turn off the keyboard mic now, or when an interruption (phone call, route change) takes the mic. The keyboard treats a heartbeat older than 6 s as no session.
 7. **Visibility.** iOS's orange mic indicator shows the mic is live; Settings › Keyboard has "Turn off the keyboard mic now" while a session is on. (A Live Activity was built and removed: it added little over the orange dot.)
 8. **Force-quit notice.** If the user swipes Hush away during a session, Hush (still running thanks to background audio) gets `willTerminate` and schedules a local notification 1 s out: "Hush keyboard paused… Tap to turn it back on." Tapping it opens Hush, which starts a new session. Notification permission is asked in the setup guide, right after the microphone. No notice when iOS itself ends Hush.
@@ -181,7 +183,7 @@ Hush/
   App/            HushApp, RootView, URLInbox (hush://session, hush://setup)
   Features/
     Home/         HomeView, SetupGuideView
-    History/      HistoryView, DictationEntry (SwiftData)
+    History/      HistoryView (full list), HistoryRow, DictationEntry (SwiftData)
     Settings/     SettingsView
   Services/
     DictationController.swift (record → Parakeet → Gemini → history)

@@ -1,42 +1,54 @@
 import SwiftData
 import SwiftUI
 
+/// All kept dictations (opened from Home › Recent dictations › See all).
 struct HistoryView: View {
-    @Environment(AppSettings.self) private var settings
     @Environment(\.modelContext) private var context
     @Query(sort: \DictationEntry.createdAt, order: .reverse) private var entries: [DictationEntry]
-    @State private var copiedID: PersistentIdentifier?
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if entries.isEmpty {
-                    ContentUnavailableView(
-                        "No dictations yet",
-                        systemImage: "waveform",
-                        description: Text("Your last \(DictationEntry.historyLimit) dictations show up here.")
-                    )
-                } else {
-                    List {
-                        ForEach(entries) { entry in
-                            row(entry)
-                        }
-                        .onDelete(perform: delete)
+        Group {
+            if entries.isEmpty {
+                ContentUnavailableView(
+                    "No dictations yet",
+                    systemImage: "waveform",
+                    description: Text("Your last \(DictationEntry.historyLimit) dictations show up here.")
+                )
+            } else {
+                List {
+                    ForEach(entries) { entry in
+                        HistoryRow(entry: entry)
                     }
+                    .onDelete(perform: delete)
                 }
             }
-            .navigationTitle("History")
-            .toolbar {
-                if !entries.isEmpty { EditButton() }
-            }
-            .sensoryFeedback(.success, trigger: copiedID)
+        }
+        .navigationTitle("History")
+        .toolbar {
+            if !entries.isEmpty { EditButton() }
         }
     }
 
-    private func row(_ entry: DictationEntry) -> some View {
+    private func delete(at offsets: IndexSet) {
+        for index in offsets {
+            if let name = entries[index].audioFileName { RecordingStore.delete(fileName: name) }
+            context.delete(entries[index])
+        }
+        try? context.save()
+    }
+}
+
+/// One dictation: tap to copy; long-press for copy raw/cleaned, share, delete.
+struct HistoryRow: View {
+    let entry: DictationEntry
+    @Environment(AppSettings.self) private var settings
+    @Environment(\.modelContext) private var context
+    @State private var copied = false
+
+    var body: some View {
         Button {
             UIPasteboard.general.string = entry.bestText
-            withAnimation { copiedID = entry.persistentModelID }
+            withAnimation { copied = true }
         } label: {
             VStack(alignment: .leading, spacing: 6) {
                 Text(entry.bestText)
@@ -57,7 +69,7 @@ struct HistoryView: View {
                         Text(entry.errorMessage == nil ? "Raw" : "Raw (cleanup failed)")
                     }
                     Spacer()
-                    if copiedID == entry.persistentModelID {
+                    if copied {
                         Label("Copied", systemImage: "checkmark")
                             .foregroundStyle(.green)
                             .transition(.opacity)
@@ -83,13 +95,11 @@ struct HistoryView: View {
                 try? context.save()
             }
         }
-    }
-
-    private func delete(at offsets: IndexSet) {
-        for index in offsets {
-            if let name = entries[index].audioFileName { RecordingStore.delete(fileName: name) }
-            context.delete(entries[index])
+        .sensoryFeedback(.success, trigger: copied) { _, new in new }
+        .task(id: copied) {
+            guard copied else { return }
+            try? await Task.sleep(for: .seconds(2))
+            withAnimation { copied = false }
         }
-        try? context.save()
     }
 }

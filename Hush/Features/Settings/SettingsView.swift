@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 struct SettingsView: View {
@@ -8,6 +9,9 @@ struct SettingsView: View {
     @State private var test: TestState = .idle
     @State private var recordings = RecordingStore.summary()
     @State private var confirmDeleteRecordings = false
+    @State private var confirmClearHistory = false
+    @Environment(\.modelContext) private var context
+    @Query private var history: [DictationEntry]
 
     enum TestState: Equatable {
         case idle, running
@@ -59,6 +63,24 @@ struct SettingsView: View {
                 }
 
                 speechModelSection
+
+                Section {
+                    Toggle("Keep history", isOn: $settings.keepHistory)
+                    Button("Clear history", role: .destructive) { confirmClearHistory = true }
+                        .disabled(history.isEmpty)
+                        .confirmationDialog("Delete all \(history.count) dictations?", isPresented: $confirmClearHistory, titleVisibility: .visible) {
+                            Button("Clear history", role: .destructive) {
+                                DictationEntry.deleteAll(in: context)
+                                recordings = RecordingStore.summary()
+                            }
+                        } message: {
+                            Text("Their saved recordings are deleted too.")
+                        }
+                } header: {
+                    Text("History")
+                } footer: {
+                    Text("Hush keeps your last \(DictationEntry.historyLimit) dictations on this iPhone (Home › Recent dictations), so you can copy one again if it didn't land where you were typing. Turning this off stops new ones from being kept; clear the rest with Clear history.")
+                }
 
                 recordingsSection(save: $settings.saveRecordings)
             }
@@ -174,7 +196,7 @@ struct SettingsView: View {
         } header: {
             Text("Accuracy testing")
         } footer: {
-            Text("Processing details show, in History and briefly on the keyboard, which stages made the text and how long each took (e.g. Parakeet → Gemini, or Gemini failed). Save recordings keeps each dictation's audio (about 2 MB a minute) and what Hush produced, on this device only, so you can export them as a zip to compare speech engines. Deleting a history entry deletes its recording.")
+            Text("Processing details show, in Recent dictations and briefly on the keyboard, which stages made the text and how long each took (e.g. Parakeet → Gemini, or Gemini failed). Save recordings keeps each dictation's audio (about 2 MB a minute) and what Hush produced, on this device only, so you can export them as a zip to compare speech engines. Deleting a dictation from history deletes its recording.")
         }
     }
 

@@ -12,6 +12,7 @@ final class AppSettings {
         static let keyboardSessionMinutes = "keyboardSessionMinutes"
         static let keyboardAutoStart = "keyboardAutoStart"
         static let showProcessingDetails = "showProcessingDetails"
+        static let keepHistory = "keepHistory"
     }
 
     private let defaults: UserDefaults
@@ -46,6 +47,12 @@ final class AppSettings {
     /// default; when off, the session starts from the keyboard's mic, so the orange dot shows only around use.
     var keyboardAutoStart: Bool {
         didSet { defaults.set(keyboardAutoStart, forKey: Keys.keyboardAutoStart) }
+    }
+
+    /// Keep the last 50 dictations (Home › Recent dictations). On by default: it's how to recover a
+    /// dictation that didn't make it into the text field.
+    var keepHistory: Bool {
+        didSet { defaults.set(keepHistory, forKey: Keys.keepHistory) }
     }
 
     /// Keyboard typing options; stored in the App Group so the keyboard can read them.
@@ -83,6 +90,7 @@ final class AppSettings {
         keyboardAutoStart = defaults.object(forKey: Keys.keyboardAutoStart) as? Bool ?? true
         showProcessingDetails = defaults.object(forKey: Keys.showProcessingDetails) as? Bool ?? true
         typing = KeyboardBridge.readTypingPreferences()
+        keepHistory = defaults.object(forKey: Keys.keepHistory) as? Bool ?? true
     }
 
     func makeCleanupService() -> CleanupService {
