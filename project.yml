@@ -2,7 +2,7 @@ name: Hush
 options:
   bundleIdPrefix: com.baonguyen
   deploymentTarget:
-    iOS: "26.0"
+    iOS: "18.0"
   createIntermediateGroups: true
   generateEmptyDirectories: true
 

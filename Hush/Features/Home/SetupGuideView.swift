@@ -216,11 +216,17 @@ struct SetupGuideView: View {
     }
 
     private func bigButton(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        let button = Button(action: action) {
             Text(title).frame(maxWidth: .infinity)
         }
-        .buttonStyle(.glassProminent)
         .controlSize(.large)
+        return Group {
+            if #available(iOS 26, *) {
+                button.buttonStyle(.glassProminent)
+            } else {
+                button.buttonStyle(.borderedProminent)
+            }
+        }
     }
 }
 

@@ -29,7 +29,7 @@ Wispr Flow-style: the **keyboard records** through a hidden 1×1 web view (`getU
 3. Select the **Hush** target › Signing & Capabilities › pick your Team. Do the same for **HushKeyboard**.
    (Or set `DEVELOPMENT_TEAM` in `project.yml` and regenerate, so it sticks.)
    If the bundle ID is taken, change `com.baonguyen.hush` in `project.yml`.
-4. Plug in your iPhone (iOS 26+, Developer Mode on), choose it as the run destination, Run.
+4. Plug in your iPhone (iOS 18+, Developer Mode on; only tested on iOS 26, untested on iOS 18), choose it as the run destination, Run.
 5. Follow the setup guide in the app.
 
 `project.yml` is the source of truth. Re-run `xcodegen generate` after adding/removing files.

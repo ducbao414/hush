@@ -8,7 +8,7 @@ A personal iOS app that lets me speak, transcribes my speech on-device, has a ch
 
 ## Target & stack
 
-- **iOS 26.0+**, iPhone only
+- **iOS 18.0+**, iPhone only. Developed and tested on iOS 26 only: it builds for iOS 18 (Liquid Glass buttons fall back to the standard style), but it has not been run on iOS 18, and whether the keyboard's web-view recording works there is unknown.
 - Swift 6 (strict concurrency), SwiftUI, Xcode 26; project generated with **XcodeGen** (`project.yml` is the source of truth)
 - Transcription: **Parakeet TDT v3** on-device, via the [FluidAudio](https://github.com/FluidInference/FluidAudio) Swift package (Core ML). ~0.5 GB model, downloaded once on first launch.
 - Cleanup: **Google Gemini API**, model `gemini-3.5-flash-lite` (keep it configurable; check https://ai.google.dev/gemini-api/docs/models for current IDs)
@@ -218,7 +218,7 @@ HushTests/
 
 ## Notes for the implementer
 
-- APIs are new (iOS 26, FluidAudio 0.18.x). Check exact signatures against current docs or the package source rather than relying on memory.
+- APIs are new (iOS 26 SDK, FluidAudio 0.18.x). Check exact signatures against current docs or the package source rather than relying on memory.
 - Personal sideload: a free Apple ID needs re-signing every 7 days; a paid developer account lasts a year. Use automatic signing (team set in `project.yml`).
 
 ## Acceptance checklist (Phase 2)
