@@ -5,7 +5,7 @@ import Foundation
 @MainActor @Observable
 final class URLInbox {
     enum Request: Equatable {
-        /// `hush://session`: start a keyboard session and record right away.
+        /// `hush://session`: start a keyboard session (the keyboard records once it's up).
         case session
         /// `hush://setup`: show the setup guide (keyboard without Full Access, etc.).
         case setup

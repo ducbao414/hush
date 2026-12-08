@@ -58,7 +58,7 @@ struct SettingsView: View {
                     Text("One term per line: names, jargon, product names. Hush gives them to Gemini so they're spelled exactly (cleanup must be on).")
                 }
 
-                keyboardSection(minutes: $settings.keyboardSessionMinutes, autoStart: $settings.keyboardAutoStart)
+                keyboardSection(autoStart: $settings.keyboardAutoStart)
 
                 Section {
                     Toggle("Auto-Correction", isOn: $settings.typing.autoCorrection)
@@ -211,21 +211,17 @@ struct SettingsView: View {
 
     // MARK: - Keyboard
 
-    private func keyboardSection(minutes: Binding<Int>, autoStart: Binding<Bool>) -> some View {
+    private func keyboardSection(autoStart: Binding<Bool>) -> some View {
         Section {
             Toggle("Ready the keyboard when Hush opens", isOn: autoStart)
-            Picker("Mic stays ready for", selection: minutes) {
-                ForEach([5, 15, 30, 60], id: \.self) { Text("\($0) min").tag($0) }
-                Text("Until I end it").tag(0)
-            }
             if keyboard.isActive {
-                Button("Turn off the keyboard mic now", role: .destructive) { keyboard.end() }
+                Button("Turn off the keyboard now", role: .destructive) { keyboard.end() }
             }
             Button("Show setup guide") { settings.hasCompletedSetup = false }
         } header: {
             Text("Keyboard")
         } footer: {
-            Text("Keyboards can't use the microphone, so the keyboard's mic opens Hush for a moment to turn it on, and Hush keeps it ready in the background (the orange dot) for this long after the last use. With \"Ready the keyboard when Hush opens\" on, opening Hush starts it too, so the first tap doesn't need the trip. Turn it off to keep the orange dot away until you tap the mic.")
+            Text("The keyboard records your voice itself; Hush transcribes it in the background. To stay running, Hush plays silence (no mic, no orange dot) until you turn it off or close Hush. If Hush isn't running, the keyboard's mic opens it for a moment; tap ◀ to go back and it starts listening.")
         }
     }
 

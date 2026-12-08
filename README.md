@@ -1,9 +1,9 @@
 # Hush
 
-Personal iOS dictation **keyboard**. The Hush app is its companion: it records and processes in the background, and holds setup, recent dictations (history, optional) and settings. See `hush-spec.md`.
+Personal iOS dictation **keyboard**. The keyboard records; the Hush app is its companion: it transcribes in the background, and holds setup, recent dictations (history, optional) and settings. See `hush-spec.md`.
 
 ## Pipeline
-1. **Record** the mic to memory as 16 kHz mono (started/stopped from the keyboard; no live transcript).
+1. **Record** in the keyboard, through a hidden web view (`WebMic`, AAC in MP4), handed to the app through the App Group (no live transcript).
 2. **On-device draft** with **Parakeet TDT v3** via [FluidAudio](https://github.com/FluidInference/FluidAudio) (~0.5 GB model, downloaded on first launch; ~65x real time on an iPhone 16e). Recording is disabled until the model is loaded. (Gemini alone without a draft was tested as a fallback and rejected: it duplicated a whole passage, 6 of 6 runs.)
 3. **Cleanup** (off by default): the draft + custom vocabulary go to **`gemini-3.5-flash-lite`** as text. With "Let Gemini hear the audio" on, the recording (AAC 32 kbps) goes too, and Gemini uses the draft as a hint. On failure/timeout/offline, the draft is inserted with a notice on the keyboard. Cleanup mode Off skips Gemini entirely and inserts Parakeet's text (punctuated, but with fillers like "um" kept).
 
@@ -13,15 +13,14 @@ Earlier: on 13 real dictations, words wrong were Apple + text cleanup 5.4%, Para
 
 
 ## Keyboard
-Keyboards can't use the mic, so the Hush app records while a **keyboard session** keeps its mic open in the background (`UIBackgroundModes: audio`, orange dot).
+Wispr Flow-style: the **keyboard records** through a hidden 1×1 web view (`getUserMedia`; WebKit captures in its own process, so the keyboard's mic restriction doesn't apply), and the **Hush app transcribes** while it stays alive in the background by playing silence (`UIBackgroundModes: audio`). No mic is held while idle, so the orange dot shows only while you speak. This rides on a loophole Apple may close; the previous design (the app holds the mic, the keyboard is a remote control) is kept on the `legacy/app-mic` branch.
 - First launch shows a setup guide: microphone → add the keyboard + **Allow Full Access** (one button to Hush's page in Settings) → try it. Full Access is ticked off live when the keyboard first runs with it (the app can't read it directly). Gemini cleanup is off by default and set up in Settings. Full Access is needed for the shared App Group `group.com.baonguyen.hush`; the keyboard does no networking.
-- A session starts whenever Hush opens (Settings › Keyboard › "Ready the keyboard when Hush opens", on by default) or from the keyboard: with no session, the mic tap opens Hush for a moment (◀ to go back). During a session taps dictate in place: mic → speak → **Done** (or ✕ to cancel) → text inserted (with **Undo**). The orange dot shows only while a session is on.
-- Mic tap with no session: the keyboard opens `hush://session` (via the responder-chain `openURL:options:completionHandler:` workaround), Hush starts the session and records; tap ◀ to return.
-- The keyboard sends explicit start/stop/cancel commands (Darwin notifications); Hush mirrors its state + a heartbeat to the App Group; results are inserted once, only within 2 minutes. The keyboard shows waiting/listening/transcribing/cleaning, model download progress, no-session and no-Full-Access states.
-- The session ends after the idle time in Settings › Keyboard (default 15 min, or until turned off), from Settings › Keyboard › Turn off the keyboard mic now, or when an interruption takes the mic. Swiping Hush away during a session posts a "keyboard paused" notification (scheduled in `willTerminate`) that reopens Hush.
+- A session (Hush alive in the background) starts whenever Hush opens (Settings › Keyboard › "Ready the keyboard when Hush opens", on by default). If Hush isn't running, the keyboard's mic opens `hush://session` (responder-chain `openURL:options:completionHandler:` workaround); tap ◀ and the keyboard starts listening by itself. Then: mic → speak → **Done** (or ✕ to cancel) → text inserted (with **Undo**).
+- The keyboard saves the recording to the App Group and posts a Darwin notification; Hush decodes it, runs Parakeet (+ Gemini), mirrors its state + a heartbeat to the App Group, and writes the result, which the keyboard inserts once, only within 2 minutes.
+- The session lasts until Settings › Keyboard › Turn off the keyboard now or Hush is closed. Swiping Hush away during a session posts a "keyboard paused" notification (scheduled in `willTerminate`) that reopens Hush.
 - Parakeet uses the CPU + Neural Engine (not the GPU), so it runs while Hush is in the background.
 - The keyboard is a full English QWERTY keyboard (letters / 123 / #+=, Shift + Caps Lock, auto-capitalization, double-space period, key previews, long-press accents, space-bar trackpad, held Delete that speeds up to words, suggestions, conservative autocorrect that one Delete undoes, text replacements). The mic sits in the top bar; while dictating, a Done/Cancel panel replaces the keys. Options in Settings › Typing.
-- Code: `Shared/KeyboardBridge.swift` (contract), `Hush/Services/KeyboardSession.swift` + `DictationController.swift` (app side), `HushKeyboard/` (extension).
+- Code: `Shared/KeyboardBridge.swift` (contract), `Hush/Services/KeyboardSession.swift` + `DictationController.swift` (app side), `HushKeyboard/` (extension; `WebMic.swift` records).
 
 ## Build & run on your iPhone
 

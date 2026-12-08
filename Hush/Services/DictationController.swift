@@ -1,11 +1,11 @@
 import Foundation
 import SwiftData
 
-/// The dictation pipeline, driven by the keyboard: record → Parakeet draft → Gemini cleanup → history.
+/// The dictation pipeline for audio the keyboard recorded: Parakeet draft → Gemini cleanup → history.
 /// Has no UI of its own; `KeyboardSession` mirrors its progress to the keyboard and delivers the text.
 @MainActor @Observable
 final class DictationController {
-    enum Phase: Equatable { case idle, starting, recording, transcribing, cleaning }
+    enum Phase: Equatable { case idle, transcribing, cleaning }
 
     /// What one dictation attempt produced.
     struct Outcome {
@@ -20,20 +20,17 @@ final class DictationController {
     }
 
     @ObservationIgnored var onPhaseChange: (() -> Void)?
-    /// Called once per attempt that got past starting (and on start failures), never on cancel.
+    /// Called once per transcription.
     @ObservationIgnored var onFinish: ((Outcome) -> Void)?
 
-    let recorder = AudioRecorder()
     let settings: AppSettings
     let parakeet: ParakeetEngine
     private let modelContext: ModelContext
-    @ObservationIgnored private var task: Task<Void, Never>?
 
     init(settings: AppSettings, parakeet: ParakeetEngine, modelContext: ModelContext) {
         self.settings = settings
         self.parakeet = parakeet
         self.modelContext = modelContext
-        recorder.onInterruption = { [weak self] in self?.stop(interrupted: true) }
     }
 
     /// Why dictation can't start right now, or nil.
@@ -48,43 +45,18 @@ final class DictationController {
 
     // MARK: - Commands
 
-    func start() {
+    /// Transcribes (and optionally cleans up) a recording from the keyboard.
+    func transcribe(_ audio: RecordedAudio) {
         guard phase == .idle else { return }
         if let reason = notReadyReason { return finish(.init(message: reason)) }
-        phase = .starting
-        task = Task {
-            guard await Permissions.requestMicrophone() else {
-                return finish(.init(message: "Hush doesn't have microphone access. Open Hush to allow it."))
-            }
-            guard phase == .starting, !Task.isCancelled else { return } // canceled meanwhile
-            do {
-                try recorder.start()
-                phase = .recording
-            } catch {
-                finish(.init(message: "Couldn't start recording: \(error.localizedDescription)"))
-            }
-        }
-    }
-
-    func stop(interrupted: Bool = false) {
-        guard phase == .recording else { return }
-        let audio = recorder.stop()
         phase = .transcribing
-        task = Task { await process(audio, interrupted: interrupted) }
-    }
-
-    /// Discards the recording in progress.
-    func cancel() {
-        guard phase == .recording || phase == .starting else { return }
-        task?.cancel()
-        _ = recorder.stop()
-        phase = .idle
+        Task { await process(audio) }
     }
 
     // MARK: - Pipeline
 
-    private func process(_ audio: RecordedAudio, interrupted: Bool) async {
-        guard !audio.isEffectivelyEmpty else { return nothingHeard(interrupted: interrupted) }
+    private func process(_ audio: RecordedAudio) async {
+        guard !audio.isEffectivelyEmpty else { return nothingHeard() }
 
         // 1. On-device draft with Parakeet.
         let clock = ContinuousClock()
@@ -95,7 +67,7 @@ final class DictationController {
         } catch {
             return finish(.init(message: "Transcription failed: \(error.localizedDescription)"))
         }
-        guard !draft.isEmpty else { return nothingHeard(interrupted: interrupted) }
+        guard !draft.isEmpty else { return nothingHeard() }
         var stages = [String(format: "%.1fs audio", audio.duration), "Parakeet " + Self.seconds(clock.now - parakeetStart)]
 
         // 2. Cleanup: Gemini cleans up the draft (and, if enabled, listens to the audio too).
@@ -126,7 +98,6 @@ final class DictationController {
             stages.append("\(settings.effectiveModelID) (\(input))\(cleaned == nil ? " failed" : "") " + Self.seconds(clock.now - geminiStart))
         }
         let processingNote = stages.joined(separator: " → ")
-        if interrupted, notice == nil { notice = "Recording was interrupted. Kept what was said so far." }
 
         // 3. History (+ saved recording for accuracy testing, which works with history off too).
         let entry = DictationEntry(raw: draft, cleaned: cleaned, mode: mode, errorMessage: errorMessage)
@@ -144,10 +115,8 @@ final class DictationController {
         finish(.init(text: cleaned ?? draft, message: notice ?? (settings.showProcessingDetails ? processingNote : nil)))
     }
 
-    private func nothingHeard(interrupted: Bool) {
-        finish(.init(message: interrupted
-            ? "Recording was interrupted before any speech was heard."
-            : "Didn't catch anything. Try again?"))
+    private func nothingHeard() {
+        finish(.init(message: "Didn't catch anything. Try again?"))
     }
 
     private func finish(_ outcome: Outcome) {

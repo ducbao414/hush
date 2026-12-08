@@ -2,41 +2,38 @@ import Foundation
 import UIKit
 import UserNotifications
 
-/// Keeps Hush's mic open in the background so the Hush keyboard can dictate into any app.
+/// Keeps Hush running in the background so the Hush keyboard can dictate into any app.
 ///
-/// Starts when Hush opens (if set up) or when the keyboard opens `hush://session` (then it records
-/// right away). While on, the keyboard sends start/stop/cancel through `KeyboardBridge`; results go back
-/// through the App Group and the keyboard inserts them. Ends after `settings.keyboardSessionMinutes`
-/// without use, from Hush, or when the system takes the mic away.
+/// The keyboard records the audio itself (`WebMic`) and asks Hush to transcribe it; Hush only has to
+/// be alive, which it does by playing silence (`SilentKeepAlive`), so no mic is held and there's no
+/// orange dot while idle. Starts when Hush opens (if set) or when the keyboard opens `hush://session`,
+/// and lasts until it's turned off, Hush is closed, or iOS stops Hush's audio.
 @MainActor @Observable
 final class KeyboardSession {
     /// For callbacks that can't capture `self` (Darwin notifications, termination).
     private(set) static weak var current: KeyboardSession?
 
     private(set) var isActive = false
-    private(set) var endsAt: Date?
-    /// The last start failure (e.g. mic denied), for the Home screen.
+    /// The last start failure, for the Home screen.
     private(set) var lastError: String?
 
     let dictation: DictationController
-    private let settings: AppSettings
-    @ObservationIgnored private var commandObservers: [DarwinObserver] = []
+    @ObservationIgnored private let keepAlive = SilentKeepAlive()
+    @ObservationIgnored private var transcribeObserver: DarwinObserver?
     @ObservationIgnored private var heartbeatTask: Task<Void, Never>?
-    /// True while a dictation the keyboard started is in flight; only those results go to the keyboard.
+    /// True while a recording the keyboard sent is being processed; only those results go back.
     @ObservationIgnored private var awaitingResult = false
     @ObservationIgnored private var lastMessage: (text: String, at: Date)?
     @ObservationIgnored private var terminateObserver: NSObjectProtocol?
 
-    init(dictation: DictationController, settings: AppSettings) {
+    init(dictation: DictationController) {
         self.dictation = dictation
-        self.settings = settings
         Self.current = self
         dictation.onPhaseChange = { [weak self] in self?.publish() }
         dictation.onFinish = { [weak self] outcome in self?.finished(outcome) }
-        dictation.recorder.onStandbyEnded = { [weak self] in self?.end() }
         // A previous run may have been killed mid-session: clear its state.
         KeyboardBridge.writeState(.init())
-        // Swiping Hush away during a session kills the keyboard's mic; leave a note explaining it.
+        // Swiping Hush away during a session stops the keyboard's dictation; leave a note explaining it.
         terminateObserver = NotificationCenter.default.addObserver(
             forName: UIApplication.willTerminateNotification, object: nil, queue: .main
         ) { _ in
@@ -48,82 +45,53 @@ final class KeyboardSession {
 
     // MARK: - Lifecycle
 
-    /// Turns the session on (mic open), then optionally starts recording.
-    func start(recordNow: Bool) async {
-        if !isActive {
-            guard await Permissions.requestMicrophone() else {
-                lastError = "Hush needs microphone access for the keyboard to work."
-                return
-            }
-            do {
-                try dictation.recorder.startStandby()
-            } catch {
-                lastError = "Couldn't turn on the microphone: \(error.localizedDescription)"
-                return
-            }
-            lastError = nil
-            isActive = true
-            commandObservers = KeyboardBridge.Command.allCases.map { command in
-                DarwinObserver(command.notificationName) {
-                    Task { @MainActor in KeyboardSession.current?.handle(command) }
-                }
-            }
-            heartbeatTask = Task { [weak self] in
-                while !Task.isCancelled {
-                    guard let self else { return }
-                    self.tick()
-                    try? await Task.sleep(for: .seconds(KeyboardBridge.heartbeatInterval))
-                }
-            }
-            extend()
+    func start() {
+        guard !isActive else { return publish() }
+        do {
+            try keepAlive.start()
+        } catch {
+            lastError = "Couldn't keep Hush running in the background: \(error.localizedDescription)"
+            return
         }
-        if recordNow { handle(.start) }
+        lastError = nil
+        isActive = true
+        transcribeObserver = DarwinObserver(KeyboardBridge.transcribeNotification) {
+            Task { @MainActor in KeyboardSession.current?.transcribeCapture() }
+        }
+        heartbeatTask = Task { [weak self] in
+            while !Task.isCancelled {
+                self?.publish()
+                try? await Task.sleep(for: .seconds(KeyboardBridge.heartbeatInterval))
+            }
+        }
         publish()
     }
 
     func end() {
         guard isActive else { return }
         isActive = false
-        endsAt = nil
         awaitingResult = false
         heartbeatTask?.cancel()
         heartbeatTask = nil
-        commandObservers = []
-        // A dictation in progress still finishes and lands in History.
-        dictation.recorder.stopStandby()
+        transcribeObserver = nil
+        keepAlive.stop()
         publish()
-    }
-
-    private func extend() {
-        let minutes = settings.keyboardSessionMinutes
-        endsAt = minutes > 0 ? .now.addingTimeInterval(TimeInterval(minutes * 60)) : nil
-    }
-
-    private func tick() {
-        guard isActive else { return }
-        if dictation.phase == .idle, let endsAt, endsAt <= .now {
-            end()
-        } else {
-            publish()
-        }
     }
 
     // MARK: - Keyboard → app
 
-    private func handle(_ command: KeyboardBridge.Command) {
-        guard isActive else { return }
-        extend()
-        switch command {
-        case .start:
-            guard dictation.phase == .idle else { return publish() }
-            awaitingResult = true
-            lastMessage = nil
-            dictation.start()
-        case .stop:
-            dictation.stop()
-        case .cancel:
+    /// The keyboard saved a recording to the App Group: transcribe it.
+    private func transcribeCapture() {
+        guard isActive, dictation.phase == .idle, let url = KeyboardBridge.captureURL else { return publish() }
+        awaitingResult = true
+        lastMessage = nil
+        do {
+            let audio = try AudioFileLoader.load(url)
+            try? FileManager.default.removeItem(at: url)
+            dictation.transcribe(audio)
+        } catch {
             awaitingResult = false
-            dictation.cancel()
+            lastMessage = ("Couldn't read the keyboard's recording: \(error.localizedDescription)", .now)
         }
         publish()
     }
@@ -135,7 +103,6 @@ final class KeyboardSession {
             KeyboardBridge.writeResult(.init(text: text))
         }
         if let message = outcome.message { lastMessage = (message, .now) }
-        extend()
         publish()
     }
 
@@ -144,7 +111,6 @@ final class KeyboardSession {
     private var bridgePhase: KeyboardBridge.Phase {
         switch dictation.phase {
         case .idle: .idle
-        case .starting, .recording: .listening
         case .transcribing: .transcribing
         case .cleaning: .cleaning
         }
@@ -155,7 +121,6 @@ final class KeyboardSession {
         if isActive {
             state.phase = bridgePhase
             state.heartbeat = .now
-            state.sessionEndsAt = endsAt
             state.notReadyReason = dictation.notReadyReason
             state.message = lastMessage?.text
             state.messageAt = lastMessage?.at
@@ -178,7 +143,7 @@ final class KeyboardSession {
     private static func scheduleClosedNotice() {
         let content = UNMutableNotificationContent()
         content.title = "Hush keyboard paused"
-        content.body = "Hush was closed, so the keyboard can't use the mic. Tap to turn it back on. Leave Hush open in the background to keep dictating."
+        content.body = "Hush was closed, so the keyboard can't dictate. Tap to turn it back on. Leave Hush open in the background to keep dictating."
         let request = UNNotificationRequest(
             identifier: closedNoticeID, content: content,
             trigger: UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)

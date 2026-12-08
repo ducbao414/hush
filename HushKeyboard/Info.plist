@@ -38,5 +38,7 @@
 		<key>NSExtensionPrincipalClass</key>
 		<string>$(PRODUCT_MODULE_NAME).KeyboardViewController</string>
 	</dict>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>The Hush keyboard listens to your voice so Hush can transcribe your dictation on-device.</string>
 </dict>
 </plist>

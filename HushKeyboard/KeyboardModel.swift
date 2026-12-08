@@ -1,42 +1,51 @@
 import UIKit
 
-/// The dictation side of the keyboard: what Hush is doing, plus the keyboard's own transient state
-/// (a command waiting for Hush to react, the last insertion for Undo, local notices). Typing lives in
-/// `TypingEngine`.
+/// The dictation side of the keyboard: the keyboard records (`WebMic`), Hush transcribes. Tracks what
+/// Hush is doing plus the keyboard's own transient state (a request waiting for Hush, the last insertion
+/// for Undo, local notices). Typing lives in `TypingEngine`.
 @MainActor @Observable
 final class KeyboardModel {
-    /// Everything the UI can be showing, in priority order.
+    /// Everything the dictation UI can be showing, in priority order.
     enum DisplayState: Equatable {
         /// No Full Access: can't reach the App Group, so can't talk to Hush.
         case needsFullAccess
         /// Hush isn't running a session; tapping the mic opens Hush.
         case noSession
-        /// Hush is running but can't dictate yet (model downloading, etc.).
+        /// Hush is running but can't transcribe yet (model downloading, etc.).
         case notReady(String)
         case ready
-        /// A start/stop was sent and Hush hasn't reflected it yet.
+        /// The mic is starting or stopping, or Hush hasn't picked up a request yet.
         case waiting
         case listening
         case transcribing
         case cleaning
     }
 
+    private enum Request { case wake, transcribe }
+
     @ObservationIgnored private(set) weak var controller: UIInputViewController?
 
     private(set) var appState = KeyboardBridge.AppState()
     private(set) var now = Date()
     private(set) var hasFullAccess = true
+    private(set) var micState: WebMic.State = .idle
     /// A notice from the keyboard itself (e.g. Hush didn't respond); shown for a few seconds.
     private(set) var localMessage: (text: String, at: Date)?
     /// The last inserted dictation, for Undo, while the text before the cursor still ends with it.
     private(set) var lastInsertion: String?
 
-    /// A command sent to Hush that hasn't shown up in its state yet.
-    private var pending: (command: KeyboardBridge.Command, at: Date)?
+    /// Waiting on Hush: to start up (after the mic opened it), or to pick up a recording.
+    private var pending: (request: Request, at: Date)?
     @ObservationIgnored private var observer: DarwinObserver?
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
-    /// Called after a dictation result is inserted.
+    /// Called after a dictation result is inserted (or undone).
     @ObservationIgnored var onInserted: (() -> Void)?
+
+    @ObservationIgnored private lazy var mic: WebMic = {
+        let mic = WebMic()
+        mic.onChange = { [weak self, weak mic] in self?.micState = mic?.state ?? .idle }
+        return mic
+    }()
 
     init(controller: UIInputViewController) {
         self.controller = controller
@@ -46,7 +55,11 @@ final class KeyboardModel {
 
     func activate() {
         refreshTraits()
-        if hasFullAccess { KeyboardBridge.markKeyboardSeenWithFullAccess() }
+        if hasFullAccess {
+            KeyboardBridge.markKeyboardSeenWithFullAccess()
+            // Load the web view early: starting its process takes a moment.
+            if let view = controller?.view { mic.attach(to: view) }
+        }
         observer = DarwinObserver(KeyboardBridge.stateNotification) { [weak self] in
             Task { @MainActor in self?.reload() }
         }
@@ -59,9 +72,11 @@ final class KeyboardModel {
         }
     }
 
-    /// The keyboard went away. A dictation in progress keeps going in Hush; its result is inserted if
-    /// the keyboard comes back within two minutes (Wispr Flow behaves the same way).
+    /// The keyboard went away. A recording in progress is lost (the web view can't record without the
+    /// keyboard); one already sent finishes in Hush, and its text is inserted if the keyboard comes back
+    /// within two minutes.
     func deactivate() {
+        if micState != .idle { mic.cancel() }
         observer = nil
         refreshTask?.cancel()
         refreshTask = nil
@@ -90,10 +105,14 @@ final class KeyboardModel {
 
     var display: DisplayState {
         guard hasFullAccess else { return .needsFullAccess }
-        guard sessionAlive else { return pending?.command == .start ? .waiting : .noSession }
+        switch micState {
+        case .starting, .finishing: return .waiting
+        case .recording: return .listening
+        case .idle: break
+        }
+        guard sessionAlive else { return pending?.request == .wake ? .waiting : .noSession }
         if pending != nil { return .waiting }
         switch appState.phase {
-        case .listening: return .listening
         case .transcribing: return .transcribing
         case .cleaning: return .cleaning
         case .idle:
@@ -114,7 +133,9 @@ final class KeyboardModel {
     var dictationStatus: String {
         if let local = localMessage, now.timeIntervalSince(local.at) < 5 { return local.text }
         switch display {
-        case .waiting: return pending?.command == .stop ? "Finishing…" : "Starting…"
+        case .waiting:
+            if micState == .finishing || pending?.request == .transcribe { return "Finishing…" }
+            return pending?.request == .wake ? "Waiting for Hush…" : "Starting…"
         case .listening: return "Listening… tap Done when you're finished."
         case .transcribing: return "Transcribing…"
         case .cleaning: return "Cleaning up…"
@@ -137,15 +158,16 @@ final class KeyboardModel {
         case .needsFullAccess:
             open(KeyboardBridge.setupURL)
         case .noSession:
-            pending = (.start, .now)
+            // Hush must be running to transcribe; open it, and start listening once it's up.
+            pending = (.wake, .now)
             if !open(KeyboardBridge.sessionURL) {
                 pending = nil
                 localMessage = ("Couldn't open Hush. Open it yourself, then come back.", .now)
             }
         case .ready:
-            send(.start)
+            startRecording()
         case .listening:
-            send(.stop)
+            finishRecording()
         case .notReady(let reason):
             localMessage = (reason, .now)
         case .waiting, .transcribing, .cleaning:
@@ -155,7 +177,7 @@ final class KeyboardModel {
 
     func cancelTapped() {
         haptic(.light)
-        send(.cancel)
+        mic.cancel()
         pending = nil
     }
 
@@ -168,28 +190,64 @@ final class KeyboardModel {
         onInserted?()
     }
 
-    // MARK: - Talking to Hush
+    // MARK: - Recording
 
-    private func send(_ command: KeyboardBridge.Command) {
-        if command != .cancel { pending = (command, .now) }
-        KeyboardBridge.post(command.notificationName)
+    private func startRecording() {
+        guard let view = controller?.view else { return }
+        mic.attach(to: view)
+        mic.start { [weak self] message in
+            self?.localMessage = (Self.describe(micError: message), .now)
+        }
     }
 
-    /// Clears `pending` once Hush's state reflects it, or gives up after a few seconds.
+    private func finishRecording() {
+        Task {
+            switch await mic.stop() {
+            case .success(let data):
+                guard let url = KeyboardBridge.captureURL else {
+                    localMessage = ("Can't reach Hush's shared folder.", .now)
+                    return
+                }
+                do {
+                    try data.write(to: url, options: .atomic)
+                    pending = (.transcribe, .now)
+                    KeyboardBridge.post(KeyboardBridge.transcribeNotification)
+                } catch {
+                    localMessage = ("Couldn't save the recording: \(error.localizedDescription)", .now)
+                }
+            case .failure(let error):
+                if error.message != WebMic.canceled { localMessage = (Self.describe(micError: error.message), .now) }
+            }
+        }
+    }
+
+    private static func describe(micError message: String) -> String {
+        message.hasPrefix("NotAllowedError")
+            ? "Microphone access is off. Turn on Microphone for Hush in Settings."
+            : "The keyboard's mic failed: \(message)"
+    }
+
+    // MARK: - Talking to Hush
+
+    /// Clears `pending` once Hush has reacted, or gives up after a while.
     private func resolvePending() {
         guard let pending else { return }
-        let reflected = switch pending.command {
-        case .start: appState.phase != .idle || appState.recentMessage(now: now) != nil
-        case .stop: appState.phase != .listening
-        case .cancel: true
-        }
-        // Opening Hush (cold launch, model load) can take a while; a running session answers at once.
-        let timeout: TimeInterval = sessionAlive ? 3 : 15
-        if reflected && sessionAlive {
-            self.pending = nil
-        } else if now.timeIntervalSince(pending.at) > timeout {
-            self.pending = nil
-            localMessage = ("Hush didn't respond. Open Hush and try again.", now)
+        switch pending.request {
+        case .wake:
+            // Hush is up: start listening right away, so the trip to Hush costs one tap.
+            if sessionAlive {
+                self.pending = nil
+                startRecording()
+            } else if now.timeIntervalSince(pending.at) > 30 {
+                self.pending = nil
+            }
+        case .transcribe:
+            if appState.phase != .idle || appState.recentMessage(now: now) != nil {
+                self.pending = nil
+            } else if now.timeIntervalSince(pending.at) > (sessionAlive ? 4 : 1) {
+                self.pending = nil
+                localMessage = ("Hush didn't respond. Open Hush and try again.", now)
+            }
         }
     }
 
@@ -204,6 +262,7 @@ final class KeyboardModel {
             text = " " + text
         }
         proxy.insertText(text)
+        pending = nil // a fast result can land before its request is seen as picked up
         lastInsertion = text
         haptic(.success)
         onInserted?()

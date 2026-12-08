@@ -23,7 +23,7 @@ struct HushApp: App {
         self.container = container
         _settings = State(initialValue: settings)
         _parakeet = State(initialValue: parakeet)
-        _keyboard = State(initialValue: KeyboardSession(dictation: dictation, settings: settings))
+        _keyboard = State(initialValue: KeyboardSession(dictation: dictation))
     }
 
     var body: some Scene {

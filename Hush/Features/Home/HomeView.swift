@@ -46,7 +46,7 @@ struct HomeView: View {
                 } header: {
                     Text("Try it")
                 } footer: {
-                    Text("Opening Hush readies the keyboard's mic. If it has turned off, tapping the mic opens Hush for a moment; tap ◀ to go back. Leave Hush in the background afterwards: swiping it away turns the mic off.")
+                    Text("Leave Hush in the background: it transcribes what the keyboard records. If Hush isn't running, tapping the mic opens it for a moment; tap ◀ to go back and the keyboard starts listening.")
                 }
 
                 if settings.keepHistory || !history.isEmpty {

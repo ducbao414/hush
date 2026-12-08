@@ -7,12 +7,7 @@ import Testing
 @MainActor @Suite(.serialized) struct ParakeetTests {
     @Test(.timeLimit(.minutes(10))) func transcribesBundledClip() async throws {
         let url = try #require(Bundle(for: Token.self).url(forResource: "sample-en", withExtension: "caf"))
-        let file = try AVAudioFile(forReading: url)
-        let converter = try #require(AVAudioConverter(from: file.processingFormat, to: RecordedAudio.format))
-        let input = try #require(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)))
-        try file.read(into: input)
-        let samples = try #require(AudioCapture.convert(input, using: converter, to: RecordedAudio.format))
-        let audio = RecordedAudio(samples: Array(UnsafeBufferPointer(start: samples.floatChannelData![0], count: Int(samples.frameLength))))
+        let audio = try AudioFileLoader.load(url)
 
         let engine = ParakeetEngine()
         await engine.prepare()

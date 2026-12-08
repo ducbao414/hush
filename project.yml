@@ -90,6 +90,8 @@ targets:
             PrimaryLanguage: en-US
             # Needed for the shared App Group (talking to the app); the keyboard does no networking.
             RequestsOpenAccess: true
+        # The keyboard records through a web view (WebMic).
+        NSMicrophoneUsageDescription: The Hush keyboard listens to your voice so Hush can transcribe your dictation on-device.
     entitlements:
       path: HushKeyboard/HushKeyboard.entitlements
       properties:

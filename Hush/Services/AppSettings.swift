@@ -9,7 +9,6 @@ final class AppSettings {
         static let vocabulary = "vocabulary"
         static let hasCompletedSetup = "hasCompletedSetup"
         static let saveRecordings = "saveRecordings"
-        static let keyboardSessionMinutes = "keyboardSessionMinutes"
         static let keyboardAutoStart = "keyboardAutoStart"
         static let showProcessingDetails = "showProcessingDetails"
         static let keepHistory = "keepHistory"
@@ -47,12 +46,7 @@ final class AppSettings {
         didSet { defaults.set(saveRecordings, forKey: Keys.saveRecordings) }
     }
 
-    /// How long the keyboard session keeps the mic open after the last use; 0 = until ended.
-    var keyboardSessionMinutes: Int {
-        didSet { defaults.set(keyboardSessionMinutes, forKey: Keys.keyboardSessionMinutes) }
-    }
-    /// Start the keyboard session whenever Hush comes to the foreground (Wispr Flow style). On by
-    /// default; when off, the session starts from the keyboard's mic, so the orange dot shows only around use.
+    /// Start the keyboard session whenever Hush comes to the foreground (Wispr Flow style). On by default.
     var keyboardAutoStart: Bool {
         didSet { defaults.set(keyboardAutoStart, forKey: Keys.keyboardAutoStart) }
     }
@@ -95,7 +89,6 @@ final class AppSettings {
         vocabularyText = defaults.string(forKey: Keys.vocabulary) ?? ""
         hasCompletedSetup = defaults.bool(forKey: Keys.hasCompletedSetup)
         saveRecordings = defaults.bool(forKey: Keys.saveRecordings)
-        keyboardSessionMinutes = defaults.object(forKey: Keys.keyboardSessionMinutes) as? Int ?? 15
         keyboardAutoStart = defaults.object(forKey: Keys.keyboardAutoStart) as? Bool ?? true
         showProcessingDetails = defaults.object(forKey: Keys.showProcessingDetails) as? Bool ?? true
         typing = KeyboardBridge.readTypingPreferences()

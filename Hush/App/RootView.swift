@@ -44,18 +44,18 @@ struct RootView: View {
         parakeet.resumeIfNeeded()
         switch inbox.take() {
         case .session:
-            // The keyboard's mic was tapped with no session: start one and record right away.
+            // The keyboard's mic was tapped with no session: start one; the keyboard records when back.
             tab = .home
-            Task { await keyboard.start(recordNow: true) }
+            keyboard.start()
             return
         case .setup:
             settings.hasCompletedSetup = false
         case nil:
             break
         }
-        // Opening Hush readies the keyboard (without prompting for the mic outside the setup guide).
-        if settings.hasCompletedSetup, settings.keyboardAutoStart, Permissions.microphoneGranted, !keyboard.isActive {
-            Task { await keyboard.start(recordNow: false) }
+        // Opening Hush readies the keyboard.
+        if settings.hasCompletedSetup, settings.keyboardAutoStart, !keyboard.isActive {
+            keyboard.start()
         }
     }
 }

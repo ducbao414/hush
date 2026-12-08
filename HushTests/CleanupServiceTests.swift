@@ -132,9 +132,9 @@ import Testing
         let defaults = scratchDefaults()
         #expect(!KeyboardBridge.readState(from: defaults).isSessionAlive()) // nothing written yet
         let now = Date()
-        KeyboardBridge.writeState(.init(phase: .listening, heartbeat: now, message: "Hi", messageAt: now), to: defaults)
+        KeyboardBridge.writeState(.init(phase: .transcribing, heartbeat: now, message: "Hi", messageAt: now), to: defaults)
         let state = KeyboardBridge.readState(from: defaults)
-        #expect(state.phase == .listening)
+        #expect(state.phase == .transcribing)
         #expect(state.isSessionAlive(now: now.addingTimeInterval(3)))
         #expect(!state.isSessionAlive(now: now.addingTimeInterval(KeyboardBridge.heartbeatTimeout + 1)))
         #expect(state.recentMessage(now: now.addingTimeInterval(2)) == "Hi")
@@ -165,10 +165,19 @@ import Testing
         #expect(!inbox.handle(URL(string: "https://session")!))
     }
 
-    @Test func commandsHaveDistinctNotifications() {
-        let names = Set(KeyboardBridge.Command.allCases.map(\.notificationName))
-        #expect(names.count == KeyboardBridge.Command.allCases.count)
-        #expect(!names.contains(KeyboardBridge.stateNotification))
+    @Test func notificationsAreDistinct() {
+        let names: Set = [KeyboardBridge.transcribeNotification, KeyboardBridge.stateNotification, KeyboardBridge.fullAccessNotification]
+        #expect(names.count == 3)
+    }
+
+    @Test func loadsKeyboardRecordingAs16kMono() throws {
+        // The keyboard sends Safari's MediaRecorder output (AAC in MP4); the app decodes it for Parakeet.
+        let tone = RecordedAudio(samples: (0..<48_000).map { Float(sin(Double($0) * 0.2) * 0.3) })
+        let url = URL.temporaryDirectory.appending(path: "capture-\(UUID()).m4a")
+        try AudioEncoder.aac(tone).data.write(to: url)
+        let audio = try AudioFileLoader.load(url)
+        #expect(abs(audio.duration - 3) < 0.2)
+        #expect(!audio.isEffectivelyEmpty)
     }
 
     @Test func fullAccessFlag() {

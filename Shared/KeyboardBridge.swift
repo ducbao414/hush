@@ -2,24 +2,21 @@ import Foundation
 
 /// The contract between the Hush app and the Hush keyboard, through the shared App Group.
 ///
-/// Keyboard extensions can't use the microphone, so the app records while a "keyboard session" keeps
-/// its mic open in the background. They talk through shared UserDefaults (the app's state, the last
-/// result, and the keyboard's own check-in) and Darwin notifications, which carry no payload and only
-/// say "something changed" or "do this".
+/// The keyboard records (through a web view) and saves the audio to the App Group; the app, kept alive
+/// in the background by a "keyboard session", transcribes it and hands the text back. They talk through
+/// shared UserDefaults (the app's state, the last result, the keyboard's check-in), a shared file, and
+/// Darwin notifications, which carry no payload and only say "something changed" or "do this".
 enum KeyboardBridge {
     static let appGroupID = "group.com.baonguyen.hush"
     static let keyboardBundleID = "com.baonguyen.hush.keyboard"
 
-    /// Keyboard → app commands.
-    enum Command: String, CaseIterable, Sendable {
-        case start, stop, cancel
-        var notificationName: String { "com.baonguyen.hush.keyboard.\(rawValue)" }
-    }
+    /// Keyboard → app: a recording is waiting at `captureURL`; transcribe it.
+    static let transcribeNotification = "com.baonguyen.hush.keyboard.transcribe"
     /// App → keyboard: state or result changed.
     static let stateNotification = "com.baonguyen.hush.app.state"
     /// Keyboard → app: the keyboard just ran with Full Access (so the setup checklist can tick it off live).
     static let fullAccessNotification = "com.baonguyen.hush.keyboard.fullAccess"
-    /// Opened by the keyboard when no session is running: starts one and starts recording.
+    /// Opened by the keyboard when Hush isn't running a session: starts one (the keyboard then records).
     static let sessionURL = URL(string: "hush://session")!
     /// Opened by the keyboard when setup is incomplete (e.g. no Full Access).
     static let setupURL = URL(string: "hush://setup")!
@@ -31,12 +28,11 @@ enum KeyboardBridge {
     /// Results older than this aren't inserted, so a late result never lands in an unrelated field.
     static let resultMaxAge: TimeInterval = 120
 
-    enum Phase: String, Codable, Hashable, Sendable { case idle, listening, transcribing, cleaning }
+    enum Phase: String, Codable, Hashable, Sendable { case idle, transcribing, cleaning }
 
     struct AppState: Codable, Equatable, Sendable {
         var phase: Phase = .idle
         var heartbeat: Date = .distantPast
-        var sessionEndsAt: Date?
         /// Why dictation can't start right now (e.g. "Speech model downloading… 40%"); nil when ready.
         var notReadyReason: String?
         var message: String?
@@ -101,6 +97,12 @@ enum KeyboardBridge {
 
     static func keyboardSeenWithFullAccess(in defaults: UserDefaults? = defaults) -> Bool {
         defaults?.bool(forKey: Keys.keyboardSeenWithFullAccess) ?? false
+    }
+
+    /// Where the keyboard leaves its latest recording for the app.
+    static var captureURL: URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupID)?
+            .appending(path: "keyboard-capture.m4a")
     }
 
     /// Typing options are set in the app and read by the keyboard (which falls back to the defaults

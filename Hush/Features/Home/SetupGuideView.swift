@@ -96,11 +96,11 @@ struct SetupGuideView: View {
             StepHeader(icon: "keyboard.fill", title: "Dictate anywhere with Hush")
             Bullet(icon: "mic.fill", text: "Tap the mic on the Hush keyboard in any app, speak, tap **Done**. The text appears where you're typing.")
             Bullet(icon: "cpu", text: "Your speech is transcribed right on this iPhone, offline. (Optional Gemini polishing is in Settings.)")
-            Bullet(icon: "circle.fill", text: "Keyboards can't use the mic themselves. Opening Hush turns the keyboard's mic on (if it's off, tapping the mic opens Hush for a moment; tap ◀ to go back). Hush then keeps the mic ready for a while (iOS shows an orange dot), so later taps dictate right where you are.")
+            Bullet(icon: "circle.fill", text: "Leave Hush running in the background: it does the transcribing. If it isn't running, tapping the mic opens it for a moment; tap ◀ to go back and the keyboard starts listening.")
 
         case .microphone:
             StepHeader(icon: "mic.fill", title: "Allow the microphone")
-            Text("Hush records only while you dictate. Hush will also ask to send a notification, used only to tell you when the keyboard's mic was turned off because Hush was closed.")
+            Text("The Hush keyboard records only while you dictate. Hush will also ask to send a notification, used only to tell you when the keyboard can't dictate because Hush was closed.")
                 .foregroundStyle(.secondary)
             if status.microphone {
                 Done(text: "Microphone allowed")
