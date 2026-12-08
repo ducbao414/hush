@@ -40,6 +40,12 @@ enum KeychainStore {
         return status == errSecSuccess
     }
 
+    /// Deletes everything Hush stored in the Keychain.
+    static func removeAll() {
+        let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service]
+        SecItemDelete(query as CFDictionary)
+    }
+
     private static func baseQuery(_ key: Key) -> [String: Any] {
         [
             kSecClass as String: kSecClassGenericPassword,

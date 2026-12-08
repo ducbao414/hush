@@ -62,7 +62,7 @@ Skippable; reopenable from Settings › Keyboard › Show setup guide, or by the
 - Keep the last 50 dictations (raw + cleaned + timestamp + processing note) using SwiftData. Tap to copy, swipe to delete.
 
 ### Settings
-- **Gemini API key**: secure field, stored in the **Keychain** (never in UserDefaults, never hardcoded, never committed). "Test cleanup" button.
+- **Gemini API key**: secure field, stored in the **Keychain** (never in UserDefaults, never hardcoded, never committed). "Test cleanup" button. Keychain items survive uninstalling, so the first launch of a fresh install (no "installed" marker in UserDefaults) deletes Hush's Keychain items; upgrades keep the key.
 - **Model ID**: default `gemini-3.5-flash-lite`. Users still on the old default `gemini-3.1-flash-lite` are migrated.
 - **Cleanup mode**: *Off* (default: Parakeet's text only, no API call) / *Light* ( remove fillers, fix punctuation/grammar, keep wording) / *Polished* (also tighten phrasing).
 - **Custom vocabulary**: one term per line, sent to Gemini only (Parakeet's own vocabulary boosting misfired in testing).

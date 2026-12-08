@@ -25,3 +25,26 @@ import Testing
         #expect(remaining.first?.raw == "e5") // the 5 oldest were removed
     }
 }
+
+@MainActor
+struct ReinstallTests {
+    @Test func freshInstallForgetsKeychainButUpgradeKeepsIt() throws {
+        let suite = "hush.tests.reinstall.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite); KeychainStore.set(nil, for: .geminiAPIKey) }
+
+        // Upgrade from a build before the marker: setup flag present → key kept.
+        KeychainStore.set("old-key", for: .geminiAPIKey)
+        defaults.set(true, forKey: "hasCompletedSetup")
+        AppSettings.forgetKeychainAfterReinstall(defaults)
+        #expect(KeychainStore.string(for: .geminiAPIKey) == "old-key")
+
+        // Reinstall: UserDefaults wiped, Keychain survived → key forgotten, once.
+        defaults.removePersistentDomain(forName: suite)
+        AppSettings.forgetKeychainAfterReinstall(defaults)
+        #expect(KeychainStore.string(for: .geminiAPIKey) == nil)
+        KeychainStore.set("new-key", for: .geminiAPIKey)
+        AppSettings.forgetKeychainAfterReinstall(defaults)
+        #expect(KeychainStore.string(for: .geminiAPIKey) == "new-key")
+    }
+}

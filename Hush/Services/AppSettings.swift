@@ -13,6 +13,7 @@ final class AppSettings {
         static let keyboardAutoStart = "keyboardAutoStart"
         static let showProcessingDetails = "showProcessingDetails"
         static let keepHistory = "keepHistory"
+        static let installed = "installed"
     }
 
     private let defaults: UserDefaults
@@ -78,6 +79,7 @@ final class AppSettings {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        Self.forgetKeychainAfterReinstall(defaults)
         apiKey = KeychainStore.string(for: .geminiAPIKey) ?? ""
         // Users still on the previous default move to the new one; a custom model ID is kept.
         let storedModel = defaults.string(forKey: Keys.model)
@@ -91,6 +93,15 @@ final class AppSettings {
         showProcessingDetails = defaults.object(forKey: Keys.showProcessingDetails) as? Bool ?? true
         typing = KeyboardBridge.readTypingPreferences()
         keepHistory = defaults.object(forKey: Keys.keepHistory) as? Bool ?? true
+    }
+
+    /// iOS deletes UserDefaults when the app is uninstalled but keeps its Keychain items, so a reinstall
+    /// would still have the old API key. No "installed" marker means a fresh install: forget the Keychain.
+    /// (Installs from before the marker existed are recognized by their setup flag, so they keep their key.)
+    static func forgetKeychainAfterReinstall(_ defaults: UserDefaults) {
+        guard defaults.object(forKey: Keys.installed) == nil else { return }
+        if defaults.object(forKey: Keys.hasCompletedSetup) == nil { KeychainStore.removeAll() }
+        defaults.set(true, forKey: Keys.installed)
     }
 
     func makeCleanupService() -> CleanupService {

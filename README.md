@@ -40,7 +40,7 @@ xcodebuild -project Hush.xcodeproj -scheme Hush -destination 'platform=iOS Simul
 `ParakeetTests` downloads the model (~0.5 GB) and transcribes a bundled clip; run it on a device (add `-skip-testing:HushTests/ParakeetTests` for quick Simulator runs).
 
 ## Notes
-- The Gemini API key is stored only in the Keychain (`KeychainStore`). Nothing secret is in the repo.
+- The Gemini API key is stored only in the Keychain (`KeychainStore`). Nothing secret is in the repo. iOS keeps Keychain items after an uninstall, so a fresh install clears them on first launch (upgrades keep the key).
 - Default model is `gemini-3.5-flash-lite` (faster and steadier with audio than 3.1 Flash-Lite in testing). Gemini latency varies a lot by time of day (1.7 s to 8 s median observed); the timeout is max(8 s, 5 s + 15% of the recording length), after which the on-device draft is used.
 - Parakeet v3 auto-detects among 25 European languages. Custom vocabulary goes to Gemini only: Parakeet's own vocabulary boosting misfired in testing (it turned "Refactor" into "ModelActor").
 - Accuracy testing: Settings › Accuracy testing › **Save recordings** keeps each dictation's audio (16 kHz WAV) plus a JSON sidecar (engine, on-device draft, cleaned text, settings) in Application Support/Recordings. **Export recordings** shares them as one zip. Off by default.
