@@ -5,9 +5,11 @@ Personal iOS dictation **keyboard**. The Hush app is its companion: it records a
 ## Pipeline
 1. **Record** the mic to memory as 16 kHz mono (started/stopped from the keyboard; no live transcript).
 2. **On-device draft** with **Parakeet TDT v3** via [FluidAudio](https://github.com/FluidInference/FluidAudio) (~0.5 GB model, downloaded on first launch; ~65x real time on an iPhone 16e). Recording is disabled until the model is loaded. (Gemini alone without a draft was tested as a fallback and rejected: it duplicated a whole passage, 6 of 6 runs.)
-3. **Cleanup**: the audio (AAC 32 kbps) + the draft + custom vocabulary go to **`gemini-3.5-flash-lite`**, which listens to the audio and uses the draft as a hint. On failure/timeout/offline, the draft is inserted with a notice on the keyboard. Cleanup mode Off skips Gemini entirely and inserts Parakeet's text (punctuated, but with fillers like "um" kept).
+3. **Cleanup** (off by default): the draft + custom vocabulary go to **`gemini-3.5-flash-lite`** as text. With "Let Gemini hear the audio" on, the recording (AAC 32 kbps) goes too, and Gemini uses the draft as a hint. On failure/timeout/offline, the draft is inserted with a notice on the keyboard. Cleanup mode Off skips Gemini entirely and inserts Parakeet's text (punctuated, but with fillers like "um" kept).
 
-Why: on 13 real dictations, words wrong were Apple + text cleanup 5.4%, Parakeet alone 4.2%, Parakeet + audio to 3.5 Flash-Lite 2.1–2.7%. Apple misheard e.g. fence→fans, Ellie→Ali, bungalow→Bengal; Parakeet + Gemini got them right.
+Text-only is the default: on 10 scripted dictations (3 runs each) Parakeet + text-only Gemini had 1.6% words wrong at a 0.62 s median vs 1.8% at 1.45 s with audio; audio only helps with misheard words that still fit the sentence.
+
+Earlier: on 13 real dictations, words wrong were Apple + text cleanup 5.4%, Parakeet alone 4.2%, Parakeet + audio to 3.5 Flash-Lite 2.1–2.7%. Apple misheard e.g. fence→fans, Ellie→Ali, bungalow→Bengal; Parakeet + Gemini got them right.
 
 
 ## Keyboard

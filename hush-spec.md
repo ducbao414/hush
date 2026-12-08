@@ -20,11 +20,11 @@ A personal iOS app that lets me speak, transcribes my speech on-device, has a ch
 Mic (AVAudioEngine)
   → convert to 16 kHz mono Float32 (AVAudioConverter), keep samples in memory
   → on stop: Parakeet v3 on-device → draft transcript
-  → audio (AAC 32 kbps m4a) + draft + custom vocabulary → Gemini Flash-Lite (single REST call)
+  → (cleanup on) draft + custom vocabulary [+ audio, AAC 32 kbps, if enabled] → Gemini Flash-Lite (single REST call)
   → cleaned text → App Group → the Hush keyboard inserts it
 ```
 
-There is no live transcript while speaking (it was distracting). Gemini hears the audio itself, so it can fix words the on-device recognizer misheard; the draft anchors it (without a draft, Gemini was seen to duplicate whole passages).
+There is no live transcript while speaking (it was distracting). Cleanup is off by default. When on, Gemini gets Parakeet's text only, unless "Let Gemini hear the audio" is on; then it also hears the recording, with the draft as an anchor (without a draft, Gemini was seen to duplicate whole passages).
 
 ### Why this design (measured on 13 real dictations, Dec 2026)
 
@@ -33,6 +33,8 @@ There is no live transcript while speaking (it was distracting). Gemini hears th
 | Apple SpeechTranscriber + text-only Gemini cleanup (original design) | 5.4% |
 | Parakeet v3 alone | 4.2% |
 | Parakeet draft + audio → gemini-3.5-flash-lite | 2.1–2.7% |
+
+Text-only vs audio cleanup on Parakeet's drafts (10 scripted dictations, 3 runs each, Dec 2026): Parakeet alone 4.3% words wrong; + text-only Gemini 1.6%, median 0.62 s; + audio Gemini 1.8%, median 1.45 s (text-only faster in 30/30 pairs). Text-only fixed fans→fence, gudders→gutters, There→Their from context and applied self-corrections more reliably; only audio caught a real-but-wrong word (worse→rushed). So text-only is the default and audio is opt-in.
 
 Parakeet runs ~65x real time on an iPhone 16e (5.4 s clip in 0.08 s). Gemini latency varies with load: 1.3–8 s median observed. AAC at 32 kbps is ~7x smaller than WAV with no measurable accuracy loss.
 
@@ -64,6 +66,7 @@ Skippable; reopenable from Settings › Keyboard › Show setup guide, or by the
 ### Settings
 - **Gemini API key**: secure field, stored in the **Keychain** (never in UserDefaults, never hardcoded, never committed). "Test cleanup" button. Keychain items survive uninstalling, so the first launch of a fresh install (no "installed" marker in UserDefaults) deletes Hush's Keychain items; upgrades keep the key.
 - **Model ID**: default `gemini-3.5-flash-lite`. Users still on the old default `gemini-3.1-flash-lite` are migrated.
+- **Let Gemini hear the audio** (shown when cleanup is on; default off): also send the AAC recording.
 - **Cleanup mode**: *Off* (default: Parakeet's text only, no API call) / *Light* ( remove fillers, fix punctuation/grammar, keep wording) / *Polished* (also tighten phrasing).
 - **Custom vocabulary**: one term per line, sent to Gemini only (Parakeet's own vocabulary boosting misfired in testing).
 - **Keyboard**: "Ready the keyboard when Hush opens" (default on), how long the mic stays ready (5/15/30/60 min or until turned off; default 15), Show setup guide.

@@ -98,7 +98,7 @@ final class DictationController {
         guard !draft.isEmpty else { return nothingHeard(interrupted: interrupted) }
         var stages = [String(format: "%.1fs audio", audio.duration), "Parakeet " + Self.seconds(clock.now - parakeetStart)]
 
-        // 2. Cleanup: Gemini listens to the audio, with the draft as a hint.
+        // 2. Cleanup: Gemini cleans up the draft (and, if enabled, listens to the audio too).
         let mode = settings.cleanupMode
         var cleaned: String?
         var errorMessage: String?
@@ -116,12 +116,14 @@ final class DictationController {
                 var service = settings.makeCleanupService()
                 // Longer dictations take Gemini longer; never wait less than the 8 s baseline.
                 service.timeout = max(8, 5 + audio.duration * 0.15)
-                cleaned = try await service.clean(draft, audio: try? AudioEncoder.aac(audio), mode: mode)
+                let encoded = settings.cleanupSendsAudio ? try? AudioEncoder.aac(audio) : nil
+                cleaned = try await service.clean(draft, audio: encoded, mode: mode)
             } catch {
                 errorMessage = error.localizedDescription
                 notice = "Cleanup failed, inserted the raw transcript. \(error.localizedDescription)"
             }
-            stages.append("\(settings.effectiveModelID)\(cleaned == nil ? " failed" : "") " + Self.seconds(clock.now - geminiStart))
+            let input = settings.cleanupSendsAudio ? "text+audio" : "text"
+            stages.append("\(settings.effectiveModelID) (\(input))\(cleaned == nil ? " failed" : "") " + Self.seconds(clock.now - geminiStart))
         }
         let processingNote = stages.joined(separator: " → ")
         if interrupted, notice == nil { notice = "Recording was interrupted. Kept what was said so far." }

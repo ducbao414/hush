@@ -31,10 +31,19 @@ struct SettingsView: View {
                     }
                     .pickerStyle(.segmented)
                     .listRowSeparator(.hidden)
+                    if settings.cleanupMode != .off {
+                        Toggle("Let Gemini hear the audio", isOn: $settings.cleanupSendsAudio)
+                    }
                 } header: {
                     Text("Cleanup")
                 } footer: {
-                    Text(settings.cleanupMode.explanation)
+                    if settings.cleanupMode == .off {
+                        Text(settings.cleanupMode.explanation)
+                    } else {
+                        Text(settings.cleanupMode.explanation + " " + (settings.cleanupSendsAudio
+                            ? "Gemini also listens to your recording, so it can catch a word heard wrong even when it fits the sentence. Slower (about a second more) and your voice leaves the iPhone."
+                            : "Gemini gets only the transcript text: faster, and your voice never leaves the iPhone. Turn on \"Let Gemini hear the audio\" to also catch words heard wrong that still fit the sentence."))
+                    }
                 }
 
                 Section {

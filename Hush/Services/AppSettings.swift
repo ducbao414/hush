@@ -14,6 +14,7 @@ final class AppSettings {
         static let showProcessingDetails = "showProcessingDetails"
         static let keepHistory = "keepHistory"
         static let installed = "installed"
+        static let cleanupSendsAudio = "cleanupSendsAudio"
     }
 
     private let defaults: UserDefaults
@@ -26,6 +27,12 @@ final class AppSettings {
     }
     var cleanupMode: CleanupMode {
         didSet { defaults.set(cleanupMode.rawValue, forKey: Keys.mode) }
+    }
+    /// Send the recording to Gemini along with Parakeet's text. Off by default: on real dictations
+    /// text-only cleanup was as accurate (1.6% vs 1.8% words wrong) and ~0.9 s faster (Dec 2026);
+    /// the audio only helps with real-but-wrong words ("worse" for "rushed").
+    var cleanupSendsAudio: Bool {
+        didSet { defaults.set(cleanupSendsAudio, forKey: Keys.cleanupSendsAudio) }
     }
     /// One term per line.
     var vocabularyText: String {
@@ -93,6 +100,7 @@ final class AppSettings {
         showProcessingDetails = defaults.object(forKey: Keys.showProcessingDetails) as? Bool ?? true
         typing = KeyboardBridge.readTypingPreferences()
         keepHistory = defaults.object(forKey: Keys.keepHistory) as? Bool ?? true
+        cleanupSendsAudio = defaults.bool(forKey: Keys.cleanupSendsAudio)
     }
 
     /// iOS deletes UserDefaults when the app is uninstalled but keeps its Keychain items, so a reinstall
