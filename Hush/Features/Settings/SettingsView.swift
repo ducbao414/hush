@@ -47,6 +47,17 @@ struct SettingsView: View {
 
                 keyboardSection(minutes: $settings.keyboardSessionMinutes, autoStart: $settings.keyboardAutoStart)
 
+                Section {
+                    Toggle("Auto-Correction", isOn: $settings.typing.autoCorrection)
+                    Toggle("Auto-Capitalization", isOn: $settings.typing.autoCapitalization)
+                    Toggle("\u{201C}.\u{201D} Shortcut", isOn: $settings.typing.periodShortcut)
+                    Toggle("Key Haptics", isOn: $settings.typing.keyHaptics)
+                } header: {
+                    Text("Typing")
+                } footer: {
+                    Text("Double-tapping the space bar types a period and a space. Delete right after an autocorrection to undo it. Hold a letter for accents; hold or swipe the space bar to move the cursor. Your text replacements (Settings › General › Keyboard) work too.")
+                }
+
                 speechModelSection
 
                 recordingsSection(save: $settings.saveRecordings)

@@ -1,7 +1,8 @@
 import UIKit
 
-/// The keyboard's view of the world: what Hush is doing, plus the keyboard's own transient state
-/// (a command waiting for Hush to react, the last insertion for Undo, local notices).
+/// The dictation side of the keyboard: what Hush is doing, plus the keyboard's own transient state
+/// (a command waiting for Hush to react, the last insertion for Undo, local notices). Typing lives in
+/// `TypingEngine`.
 @MainActor @Observable
 final class KeyboardModel {
     /// Everything the UI can be showing, in priority order.
@@ -25,8 +26,6 @@ final class KeyboardModel {
     private(set) var appState = KeyboardBridge.AppState()
     private(set) var now = Date()
     private(set) var hasFullAccess = true
-    private(set) var needsGlobe = true
-    private(set) var returnKeyTitle = "return"
     /// A notice from the keyboard itself (e.g. Hush didn't respond); shown for a few seconds.
     private(set) var localMessage: (text: String, at: Date)?
     /// The last inserted dictation, for Undo, while the text before the cursor still ends with it.
@@ -36,6 +35,8 @@ final class KeyboardModel {
     private var pending: (command: KeyboardBridge.Command, at: Date)?
     @ObservationIgnored private var observer: DarwinObserver?
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
+    /// Called after a dictation result is inserted.
+    @ObservationIgnored var onInserted: (() -> Void)?
 
     init(controller: UIInputViewController) {
         self.controller = controller
@@ -69,8 +70,6 @@ final class KeyboardModel {
     func refreshTraits() {
         guard let controller else { return }
         hasFullAccess = controller.hasFullAccess
-        needsGlobe = controller.needsInputModeSwitchKey
-        returnKeyTitle = Self.title(for: controller.textDocumentProxy.returnKeyType)
         // Undo only makes sense while the cursor is right after the inserted text.
         if let inserted = lastInsertion, controller.textDocumentProxy.documentContextBeforeInput?.hasSuffix(inserted) != true {
             lastInsertion = nil
@@ -103,21 +102,30 @@ final class KeyboardModel {
         }
     }
 
-    /// One line above the mic.
-    var statusText: String {
+    /// A dictation is starting, running or being processed: the dictation panel replaces the keys.
+    var isDictating: Bool {
+        switch display {
+        case .waiting, .listening, .transcribing, .cleaning: true
+        default: false
+        }
+    }
+
+    /// The line in the dictation panel.
+    var dictationStatus: String {
         if let local = localMessage, now.timeIntervalSince(local.at) < 5 { return local.text }
         switch display {
-        case .needsFullAccess: return "Allow Full Access so the keyboard can reach Hush."
-        case .noSession: return "Tap the mic to start. Hush opens briefly; tap ◀ to come back."
-        case .notReady(let reason): return reason
         case .waiting: return pending?.command == .stop ? "Finishing…" : "Starting…"
-        case .listening: return "Listening…"
+        case .listening: return "Listening… tap Done when you're finished."
         case .transcribing: return "Transcribing…"
         case .cleaning: return "Cleaning up…"
-        case .ready:
-            if let message = appState.recentMessage(now: now) { return message }
-            return "Tap the mic and speak."
+        default: return ""
         }
+    }
+
+    /// A short notice for the suggestion bar (errors, "Didn't catch anything", processing details).
+    var banner: String? {
+        if let local = localMessage, now.timeIntervalSince(local.at) < 5 { return local.text }
+        return appState.recentMessage(now: now)
     }
 
     // MARK: - Actions
@@ -138,7 +146,9 @@ final class KeyboardModel {
             send(.start)
         case .listening:
             send(.stop)
-        case .notReady, .waiting, .transcribing, .cleaning:
+        case .notReady(let reason):
+            localMessage = (reason, .now)
+        case .waiting, .transcribing, .cleaning:
             break
         }
     }
@@ -155,16 +165,7 @@ final class KeyboardModel {
         for _ in inserted { proxy.deleteBackward() }
         lastInsertion = nil
         haptic(.light)
-    }
-
-    func insert(_ text: String) {
-        controller?.textDocumentProxy.insertText(text)
-        lastInsertion = nil
-    }
-
-    func deleteBackward() {
-        controller?.textDocumentProxy.deleteBackward()
-        lastInsertion = nil
+        onInserted?()
     }
 
     // MARK: - Talking to Hush
@@ -205,6 +206,7 @@ final class KeyboardModel {
         proxy.insertText(text)
         lastInsertion = text
         haptic(.success)
+        onInserted?()
     }
 
     /// Keyboards can't call `UIApplication.open` directly (it's unavailable to extensions), so find
@@ -235,21 +237,6 @@ final class KeyboardModel {
         case .light: UIImpactFeedbackGenerator(style: .light).impactOccurred()
         case .medium: UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         case .success: UINotificationFeedbackGenerator().notificationOccurred(.success)
-        }
-    }
-
-    private static func title(for type: UIReturnKeyType?) -> String {
-        switch type {
-        case .go: "go"
-        case .google, .yahoo, .search: "search"
-        case .join: "join"
-        case .next: "next"
-        case .route: "route"
-        case .send: "send"
-        case .done: "done"
-        case .continue: "continue"
-        case .emergencyCall: "call"
-        default: "return"
         }
     }
 }

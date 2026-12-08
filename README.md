@@ -18,6 +18,7 @@ Keyboards can't use the mic, so the Hush app records while a **keyboard session*
 - The keyboard sends explicit start/stop/cancel commands (Darwin notifications); Hush mirrors its state + a heartbeat to the App Group; results are inserted once, only within 2 minutes. The keyboard shows waiting/listening/transcribing/cleaning, model download progress, no-session and no-Full-Access states.
 - The session ends after the idle time in Settings › Keyboard (default 15 min, or until turned off), from Settings › Keyboard › Turn off the keyboard mic now, or when an interruption takes the mic. Swiping Hush away during a session posts a "keyboard paused" notification (scheduled in `willTerminate`) that reopens Hush.
 - Parakeet uses the CPU + Neural Engine (not the GPU), so it runs while Hush is in the background.
+- The keyboard is a full English QWERTY keyboard (letters / 123 / #+=, Shift + Caps Lock, auto-capitalization, double-space period, key previews, long-press accents, space-bar trackpad, held Delete that speeds up to words, suggestions, conservative autocorrect that one Delete undoes, text replacements). The mic sits in the top bar; while dictating, a Done/Cancel panel replaces the keys. Options in Settings › Typing.
 - Code: `Shared/KeyboardBridge.swift` (contract), `Hush/Services/KeyboardSession.swift` + `DictationController.swift` (app side), `HushKeyboard/` (extension).
 
 ## Build & run on your iPhone

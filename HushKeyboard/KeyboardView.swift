@@ -1,113 +1,214 @@
 import SwiftUI
 import UIKit
 
+/// The whole keyboard: a top bar (suggestions, notices, Undo, the mic) above the QWERTY keys.
+/// While dictating, a panel with Done/Cancel replaces the keys.
 struct KeyboardView: View {
+    let model: KeyboardModel
+    let engine: TypingEngine
+    let keysView: KeysView
+
+    static func topBarHeight(_ metrics: KeyMetrics) -> CGFloat { metrics == .landscape ? 38 : 46 }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            TopBar(model: model, engine: engine)
+                .frame(height: Self.topBarHeight(engine.metrics))
+            ZStack {
+                KeysRepresentable(view: keysView)
+                    .opacity(model.isDictating ? 0 : 1)
+                    .allowsHitTesting(!model.isDictating)
+                if model.isDictating {
+                    DictationPanel(model: model)
+                        .transition(.opacity)
+                }
+            }
+            .frame(height: engine.metrics.height(rows: 4))
+        }
+        .animation(.snappy(duration: 0.2), value: model.isDictating)
+    }
+}
+
+private struct KeysRepresentable: UIViewRepresentable {
+    let view: KeysView
+    func makeUIView(context: Context) -> KeysView { view }
+    func updateUIView(_ uiView: KeysView, context: Context) {}
+}
+
+// MARK: - Top bar
+
+private struct TopBar: View {
+    let model: KeyboardModel
+    let engine: TypingEngine
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Group {
+                if let banner = model.banner {
+                    Text(banner)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
+                        .padding(.horizontal, 8)
+                        .transition(.opacity)
+                } else if model.isDictating {
+                    Color.clear
+                } else if !engine.suggestions.isEmpty {
+                    SuggestionStrip(engine: engine)
+                } else if model.lastInsertion != nil {
+                    Button(action: model.undoTapped) {
+                        Label("Undo dictation", systemImage: "arrow.uturn.backward")
+                            .font(.subheadline)
+                            .foregroundStyle(.primary)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 7)
+                            .background(Color(uiColor: KeyCapView.letterFill), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    Color.clear
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .animation(.snappy(duration: 0.15), value: model.banner)
+
+            if !model.isDictating {
+                TopMicButton(model: model)
+                    .padding(.trailing, 6)
+            }
+        }
+    }
+}
+
+private struct SuggestionStrip: View {
+    let engine: TypingEngine
+
+    var body: some View {
+        let items = engine.suggestions
+        let hasCorrection = items.contains { $0.kind == .autocorrection }
+        HStack(spacing: 0) {
+            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                if index > 0 {
+                    Rectangle().fill(.separator).frame(width: 1, height: 22)
+                }
+                Button {
+                    UIDevice.current.playInputClick()
+                    engine.select(item)
+                } label: {
+                    Text(item.kind == .typed && hasCorrection ? "“\(item.text)”" : item.text)
+                        .font(.system(size: 16))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .foregroundStyle(.primary)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background {
+                            if item.kind == .autocorrection {
+                                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                    .fill(Color(uiColor: KeyCapView.letterFill))
+                                    .padding(.vertical, 5)
+                                    .padding(.horizontal, 2)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.leading, 4)
+    }
+}
+
+/// The mic in the top bar: starts a dictation (or opens Hush when no session is running).
+private struct TopMicButton: View {
+    let model: KeyboardModel
+
+    private var dimmed: Bool {
+        if case .notReady = model.display { return true }
+        return false
+    }
+
+    var body: some View {
+        Button(action: model.micTapped) {
+            Image(systemName: model.display == .needsFullAccess ? "lock.fill" : "mic.fill")
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 38, height: 38)
+                .background(Circle().fill(Color.accentColor))
+                .opacity(dimmed ? 0.45 : 1)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(model.display == .needsFullAccess ? "Allow Full Access to dictate" : "Start dictation")
+    }
+}
+
+// MARK: - Dictation panel
+
+private struct DictationPanel: View {
     let model: KeyboardModel
 
     var body: some View {
-        VStack(spacing: 8) {
-            Text(model.statusText)
+        VStack(spacing: 14) {
+            Text(model.dictationStatus)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
-                .frame(maxWidth: .infinity, minHeight: 34)
                 .contentTransition(.opacity)
-                .animation(.snappy, value: model.statusText)
+                .animation(.snappy, value: model.dictationStatus)
 
             ZStack {
                 MicButton(display: model.display, action: model.micTapped)
-
-                // Cancel (while listening) on the left, Undo (after an insertion) on the right.
                 HStack {
                     if model.display == .listening {
                         SmallCircleButton(systemImage: "xmark", label: "Cancel dictation", action: model.cancelTapped)
                             .transition(.scale.combined(with: .opacity))
                     }
                     Spacer()
-                    if model.lastInsertion != nil, model.display == .ready {
-                        SmallCircleButton(systemImage: "arrow.uturn.backward", label: "Undo dictation", action: model.undoTapped)
-                            .transition(.scale.combined(with: .opacity))
-                    }
                 }
-                .padding(.horizontal, 24)
+                .padding(.horizontal, 28)
             }
             .animation(.snappy, value: model.display)
-            .animation(.snappy, value: model.lastInsertion)
-
-            HStack(spacing: 6) {
-                if model.needsGlobe, let controller = model.controller {
-                    GlobeKey(controller: controller)
-                        .frame(width: 46)
-                }
-                KeyButton(action: { model.insert(" ") }) {
-                    Text("space")
-                }
-                DeleteKey(action: model.deleteBackward)
-                    .frame(width: 56)
-                KeyButton(action: { model.insert("\n") }) {
-                    Text(model.returnKeyTitle)
-                }
-                .frame(width: 84)
-            }
-            .frame(height: 44)
         }
-        .padding(.horizontal, 6)
-        .padding(.top, 6)
-        .padding(.bottom, 4)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
-/// Round mic when ready; a wide red "Done" pill while listening; a spinner while working.
+/// A wide red "Done" pill while listening; a spinner while working.
 private struct MicButton: View {
     let display: KeyboardModel.DisplayState
     let action: () -> Void
     @State private var pulse = false
 
     private var listening: Bool { display == .listening }
-    private var busy: Bool {
-        switch display {
-        case .waiting, .transcribing, .cleaning: true
-        default: false
-        }
-    }
-    private var enabled: Bool {
-        switch display {
-        case .ready, .listening, .noSession, .needsFullAccess: true
-        default: false
-        }
-    }
 
     var body: some View {
         Button(action: action) {
             ZStack {
                 Capsule()
                     .fill(listening ? Color.red : Color.accentColor)
-                    .frame(width: listening ? 150 : 84, height: 84)
+                    .frame(width: listening ? 160 : 88, height: 88)
                     .shadow(color: (listening ? Color.red : Color.accentColor).opacity(0.35), radius: 10, y: 3)
                     .scaleEffect(listening && pulse ? 1.04 : 1)
-                if busy {
-                    ProgressView().tint(.white).controlSize(.large)
-                } else if listening {
+                if listening {
                     Label("Done", systemImage: "checkmark")
                         .font(.title3.weight(.semibold))
                         .foregroundStyle(.white)
                 } else {
-                    Image(systemName: display == .needsFullAccess ? "lock.fill" : "mic.fill")
-                        .font(.system(size: 32, weight: .semibold))
-                        .foregroundStyle(.white)
+                    ProgressView().tint(.white).controlSize(.large)
                 }
             }
-            .frame(height: 92)
+            .frame(height: 96)
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .disabled(!enabled)
-        .opacity(enabled || busy ? 1 : 0.4)
+        .disabled(!listening)
         .onChange(of: listening, initial: true) { _, listening in
             withAnimation(listening ? .easeInOut(duration: 0.8).repeatForever() : .default) { pulse = listening }
         }
-        .accessibilityLabel(listening ? "Done dictating" : "Start dictation")
+        .accessibilityLabel(listening ? "Done dictating" : "Working")
     }
 }
 
@@ -121,84 +222,11 @@ private struct SmallCircleButton: View {
             Image(systemName: systemImage)
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(.primary)
-                .frame(width: 44, height: 44)
-                .background(keyFill, in: Circle())
+                .frame(width: 46, height: 46)
+                .background(Color(uiColor: KeyCapView.letterFill), in: Circle())
                 .shadow(color: .black.opacity(0.2), radius: 0, y: 1)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
     }
-}
-
-private let keyFill = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.42, alpha: 1) : .white })
-
-private struct KeyButton<Label: View>: View {
-    let action: () -> Void
-    @ViewBuilder let label: Label
-
-    var body: some View {
-        Button(action: action) {
-            label
-                .font(.system(size: 16))
-                .foregroundStyle(.primary)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(keyFill, in: .rect(cornerRadius: 8))
-                .shadow(color: .black.opacity(0.25), radius: 0, y: 1)
-        }
-        .buttonStyle(.plain)
-    }
-}
-
-/// Deletes once on touch, then repeats while held.
-private struct DeleteKey: View {
-    let action: () -> Void
-    @State private var repeatTask: Task<Void, Never>?
-
-    var body: some View {
-        Image(systemName: "delete.left")
-            .font(.system(size: 18))
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(keyFill, in: .rect(cornerRadius: 8))
-            .shadow(color: .black.opacity(0.25), radius: 0, y: 1)
-            .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { _ in
-                        guard repeatTask == nil else { return }
-                        action()
-                        repeatTask = Task {
-                            try? await Task.sleep(for: .milliseconds(450))
-                            while !Task.isCancelled {
-                                action()
-                                try? await Task.sleep(for: .milliseconds(80))
-                            }
-                        }
-                    }
-                    .onEnded { _ in
-                        repeatTask?.cancel()
-                        repeatTask = nil
-                    }
-            )
-            .accessibilityLabel("Delete")
-            .accessibilityAddTraits(.isButton)
-    }
-}
-
-/// The system globe key: tap to switch keyboards, hold for the keyboard list.
-private struct GlobeKey: UIViewRepresentable {
-    let controller: UIInputViewController
-
-    func makeUIView(context: Context) -> UIButton {
-        var config = UIButton.Configuration.plain()
-        config.image = UIImage(systemName: "globe")
-        config.baseForegroundColor = .label
-        config.background.backgroundColor = UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.42, alpha: 1) : .white }
-        config.background.cornerRadius = 8
-        let button = UIButton(configuration: config)
-        button.addTarget(controller, action: #selector(UIInputViewController.handleInputModeList(from:with:)), for: .allTouchEvents)
-        button.accessibilityLabel = "Next keyboard"
-        return button
-    }
-
-    func updateUIView(_ uiView: UIButton, context: Context) {}
 }

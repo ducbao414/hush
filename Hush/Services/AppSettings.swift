@@ -48,6 +48,11 @@ final class AppSettings {
         didSet { defaults.set(keyboardAutoStart, forKey: Keys.keyboardAutoStart) }
     }
 
+    /// Keyboard typing options; stored in the App Group so the keyboard can read them.
+    var typing: TypingPreferences {
+        didSet { KeyboardBridge.writeTypingPreferences(typing) }
+    }
+
     /// Developer aid: show which stages produced each result, with timings.
     var showProcessingDetails: Bool {
         didSet { defaults.set(showProcessingDetails, forKey: Keys.showProcessingDetails) }
@@ -77,6 +82,7 @@ final class AppSettings {
         keyboardSessionMinutes = defaults.object(forKey: Keys.keyboardSessionMinutes) as? Int ?? 15
         keyboardAutoStart = defaults.object(forKey: Keys.keyboardAutoStart) as? Bool ?? true
         showProcessingDetails = defaults.object(forKey: Keys.showProcessingDetails) as? Bool ?? true
+        typing = KeyboardBridge.readTypingPreferences()
     }
 
     func makeCleanupService() -> CleanupService {

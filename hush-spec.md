@@ -142,21 +142,33 @@ Goal: dictate directly into any app's text field, Wispr Flow style: tap the mic 
 **Constraint:** iOS keyboard extensions **cannot access the microphone**, even with Full Access, and an app can't turn the mic on from the background. So the Hush app keeps its mic open in the background during a **keyboard session**, and does all the recording and processing; the keyboard is only a remote control. Wispr Flow works the same way.
 
 1. **Targets.** A Custom Keyboard extension (`HushKeyboard`) with `RequestsOpenAccess = true` and the App Group `group.com.baonguyen.hush`, shared with the app. The app has `UIBackgroundModes: audio`.
-2. **Keyboard UI.** Status line; a big mic button; globe/next-keyboard, space, delete (repeats while held), and return (labeled per the field's return key type). No QWERTY layout yet. States, in priority order:
-   - **No Full Access**: lock icon, "Allow Full Access…"; the mic opens `hush://setup`.
-   - **No session** (heartbeat stale): "Tap the mic to start. Hush opens briefly; tap ◀ to come back." The mic opens `hush://session`.
-   - **Not ready** (model downloading/loading/failed): the reason, mic disabled.
-   - **Ready**: "Tap the mic and speak", or a recent notice (error, or processing details).
+2. **Keyboard UI.** A full English QWERTY keyboard with a top bar. The top bar shows suggestions while typing, otherwise a short notice (errors, "Didn't catch anything", processing details) or **Undo dictation**, plus the round **mic** on the right. Dictation states, in priority order:
+   - **No Full Access**: the keys still type; the mic shows a lock and opens `hush://setup`.
+   - **No session** (heartbeat stale): the mic opens `hush://session` (Hush opens briefly; tap ◀ to come back).
+   - **Not ready** (model downloading/loading/failed): the mic is dimmed; tapping it shows the reason.
+   - **Ready**: tapping the mic starts dictating.
    - **Waiting**: a command was sent and Hush hasn't reflected it yet: spinner, "Starting…"/"Finishing…"; gives up after 3 s (15 s when Hush is being opened) with "Hush didn't respond".
-   - **Listening**: red pulsing **Done** pill, plus a **Cancel** (✕) button that discards the recording.
-   - **Transcribing** / **Cleaning up**: spinner.
-   - After an insertion: an **Undo** button that deletes the inserted text while the cursor is still right after it.
-3. **Session start.** From the keyboard's mic (below), or, if "Ready the keyboard when Hush opens" is on (the default; turn it off so the orange dot shows only around use), whenever Hush opens, including right after the setup guide finishes. A session is the mic open with samples discarded ("standby"), so recording can later start from the background. If no session is on, the keyboard's mic opens `hush://session` (via the responder chain, since `UIApplication.open` is unavailable to extensions); Hush starts the session and starts recording, and the user taps the system ◀ link to return.
-4. **During a session.** The keyboard sends explicit **start / stop / cancel** commands as Darwin notifications (`CFNotificationCenterGetDarwinNotifyCenter`); Hush ignores commands that don't fit its state. Hush mirrors its state (idle / listening / transcribing / cleaning, not-ready reason, a heartbeat every 2 s, short notices) to App Group `UserDefaults` and posts a Darwin notification on changes. On finish, Hush writes the result (cleaned text, or the Parakeet draft) to the App Group; the keyboard inserts it with `textDocumentProxy.insertText(_:)`, adding a leading space when needed. Each result is inserted once, and never if older than 2 minutes. If the keyboard is dismissed mid-dictation, Hush finishes it and the text is inserted when the keyboard comes back within 2 minutes (it's also in History).
-5. **Session end.** After a configurable time without use (5/15/30/60 min, or until turned off; default 15), from Settings › Keyboard › Turn off the keyboard mic now, or when an interruption (phone call, route change) takes the mic. The keyboard treats a heartbeat older than 6 s as no session.
-6. **Visibility.** iOS's orange mic indicator shows the mic is live; Settings › Keyboard has "Turn off the keyboard mic now" while a session is on. (A Live Activity was built and removed: it added little over the orange dot.)
-7. **Force-quit notice.** If the user swipes Hush away during a session, Hush (still running thanks to background audio) gets `willTerminate` and schedules a local notification 1 s out: "Hush keyboard paused… Tap to turn it back on." Tapping it opens Hush, which starts a new session. Notification permission is asked in the setup guide, right after the microphone. No notice when iOS itself ends Hush.
-8. **Audio session.** During a session the mic mixes with other audio (`.mixWithOthers`) instead of ducking it.
+   - **Listening**: a dictation panel replaces the keys: red pulsing **Done** pill, plus **Cancel** (✕) that discards the recording.
+   - **Transcribing** / **Cleaning up**: spinner in the panel.
+   - After an insertion: **Undo dictation** in the top bar deletes the inserted text while the cursor is still right after it.
+3. **Typing** (`HushKeyboard/Typing/`). Keys are drawn and hit-tested in one UIKit view (`KeysView`), not one button per key: no dead zones between keys (the nearest key wins), multi-touch rollover (a new touch commits the held key), and characters commit on release so a finger can slide to the neighbouring key. Layers: letters / 123 / #+=, with the field's keyboard type adding keys next to space (email: @ and .; URL: / and .; Twitter: @ and #; web search: .). Behaviour (`TypingEngine`):
+   - Shift (one-shot), double-tap for Caps Lock; auto-capitalization following the field's `autocapitalizationType` (sentences by default).
+   - Double space after a word → ". " (setting). Space or ' after numbers/symbols returns to letters; sliding from 123 to a symbol types it and comes back.
+   - Delete repeats while held, then speeds up to whole words.
+   - Key previews above letters; long-press for accents and typographic punctuation (é, ñ, –, …, €, “ ”).
+   - Space-bar trackpad: hold or swipe the space bar to move the cursor.
+   - Suggestions: the typed word plus up to two corrections/completions (`UITextChecker`); picking one adds a space, and a following "." or "," tucks in before it.
+   - Autocorrection on space/punctuation/return, conservative (`Autocorrector`): common apostrophe-less contractions (dont → don't, im → I'm), lone "i" → "I", text replacements from Settings › General › Keyboard, and misspellings whose best guess is within 1–2 edits. It skips names (capitalized mid-sentence), acronyms, words with digits, URLs/emails, and fields with autocorrection off. Delete right after a correction restores the typed word and stops correcting it.
+   - Return is labeled per the field's return key type (blue for go/send/search/done…), and disabled when the field requires text.
+   - Clicks follow the system's keyboard-click setting; light haptics with Full Access (setting).
+   - Settings › Typing: Auto-Correction, Auto-Capitalization, "." Shortcut, Key Haptics (stored in the App Group; without Full Access the keyboard uses the defaults).
+   - Not yet: swipe typing, next-word prediction, emoji (use 🌐 to reach the emoji keyboard), other languages.
+4. **Session start.** From the keyboard's mic (below), or, if "Ready the keyboard when Hush opens" is on (the default; turn it off so the orange dot shows only around use), whenever Hush opens, including right after the setup guide finishes. A session is the mic open with samples discarded ("standby"), so recording can later start from the background. If no session is on, the keyboard's mic opens `hush://session` (via the responder chain, since `UIApplication.open` is unavailable to extensions); Hush starts the session and starts recording, and the user taps the system ◀ link to return.
+5. **During a session.** The keyboard sends explicit **start / stop / cancel** commands as Darwin notifications (`CFNotificationCenterGetDarwinNotifyCenter`); Hush ignores commands that don't fit its state. Hush mirrors its state (idle / listening / transcribing / cleaning, not-ready reason, a heartbeat every 2 s, short notices) to App Group `UserDefaults` and posts a Darwin notification on changes. On finish, Hush writes the result (cleaned text, or the Parakeet draft) to the App Group; the keyboard inserts it with `textDocumentProxy.insertText(_:)`, adding a leading space when needed. Each result is inserted once, and never if older than 2 minutes. If the keyboard is dismissed mid-dictation, Hush finishes it and the text is inserted when the keyboard comes back within 2 minutes (it's also in History).
+6. **Session end.** After a configurable time without use (5/15/30/60 min, or until turned off; default 15), from Settings › Keyboard › Turn off the keyboard mic now, or when an interruption (phone call, route change) takes the mic. The keyboard treats a heartbeat older than 6 s as no session.
+7. **Visibility.** iOS's orange mic indicator shows the mic is live; Settings › Keyboard has "Turn off the keyboard mic now" while a session is on. (A Live Activity was built and removed: it added little over the orange dot.)
+8. **Force-quit notice.** If the user swipes Hush away during a session, Hush (still running thanks to background audio) gets `willTerminate` and schedules a local notification 1 s out: "Hush keyboard paused… Tap to turn it back on." Tapping it opens Hush, which starts a new session. Notification permission is asked in the setup guide, right after the microphone. No notice when iOS itself ends Hush.
+9. **Audio session.** During a session the mic mixes with other audio (`.mixWithOthers`) instead of ducking it.
 
 The keyboard extension has a tight memory limit (~30–48 MB): **no audio, transcription or networking inside the extension.** Parakeet runs on the CPU + Neural Engine (not the GPU), so it works while Hush is in the background.
 
@@ -179,7 +191,8 @@ Hush/
     ParakeetEngine.swift, AudioEncoder.swift, CleanupService.swift
     AppSettings.swift, KeychainStore.swift, Permissions.swift, RecordingStore.swift
 Shared/           KeyboardBridge.swift (app ↔ keyboard contract)
-HushKeyboard/     KeyboardViewController, KeyboardModel, KeyboardView
+HushKeyboard/     KeyboardViewController, KeyboardModel (dictation), KeyboardView (top bar, dictation panel)
+  Typing/         KeysView (keys, touches, previews), TypingEngine, Autocorrector, KeyboardLayout, TypingPreferences
 HushTests/
 ```
 
@@ -202,7 +215,11 @@ HushTests/
 
 ## Acceptance checklist (Phase 2)
 
-- [ ] Without Full Access the keyboard shows a lock and opens Hush's setup guide
+- [ ] Without Full Access the keys type, and the mic shows a lock that opens Hush's setup guide
+- [ ] Fast two-thumb typing doesn't drop letters (rollover); the bottom row responds immediately
+- [ ] Auto-capitalization, Caps Lock, double-space period, 123 → symbol slide, long-press accents, space-bar trackpad, held Delete
+- [ ] "teh " → "the "; Delete right after restores "teh"; names and URLs aren't corrected; text replacements expand
+- [ ] Return label/color follows the field (Send, Search, Go…); email/URL fields show @ / . / keys
 - [ ] Open Hush, switch to Notes → "Tap the mic and speak"; mic → speak → **Done** → text inserted within a few seconds, Hush never comes to the front
 - [ ] **Cancel** while listening discards the recording; **Undo** removes the last insertion
 - [ ] While the model downloads, the keyboard shows the progress and the mic is disabled

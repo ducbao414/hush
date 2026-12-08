@@ -68,6 +68,10 @@ enum KeyboardBridge {
         static let state = "keyboard.appState"
         static let result = "keyboard.result"
         static let keyboardSeenWithFullAccess = "keyboard.seenWithFullAccess"
+        static let autoCorrection = "typing.autoCorrection"
+        static let autoCapitalization = "typing.autoCapitalization"
+        static let periodShortcut = "typing.periodShortcut"
+        static let keyHaptics = "typing.keyHaptics"
     }
 
     static var defaults: UserDefaults? { UserDefaults(suiteName: appGroupID) }
@@ -97,6 +101,25 @@ enum KeyboardBridge {
 
     static func keyboardSeenWithFullAccess(in defaults: UserDefaults? = defaults) -> Bool {
         defaults?.bool(forKey: Keys.keyboardSeenWithFullAccess) ?? false
+    }
+
+    /// Typing options are set in the app and read by the keyboard (which falls back to the defaults
+    /// without Full Access, since it can't read the App Group then).
+    static func readTypingPreferences(from defaults: UserDefaults? = defaults) -> TypingPreferences {
+        var prefs = TypingPreferences()
+        guard let defaults else { return prefs }
+        prefs.autoCorrection = defaults.object(forKey: Keys.autoCorrection) as? Bool ?? prefs.autoCorrection
+        prefs.autoCapitalization = defaults.object(forKey: Keys.autoCapitalization) as? Bool ?? prefs.autoCapitalization
+        prefs.periodShortcut = defaults.object(forKey: Keys.periodShortcut) as? Bool ?? prefs.periodShortcut
+        prefs.keyHaptics = defaults.object(forKey: Keys.keyHaptics) as? Bool ?? prefs.keyHaptics
+        return prefs
+    }
+
+    static func writeTypingPreferences(_ prefs: TypingPreferences, to defaults: UserDefaults? = defaults) {
+        defaults?.set(prefs.autoCorrection, forKey: Keys.autoCorrection)
+        defaults?.set(prefs.autoCapitalization, forKey: Keys.autoCapitalization)
+        defaults?.set(prefs.periodShortcut, forKey: Keys.periodShortcut)
+        defaults?.set(prefs.keyHaptics, forKey: Keys.keyHaptics)
     }
 
     private static func decode<T: Decodable>(_ data: Data?) -> T? {

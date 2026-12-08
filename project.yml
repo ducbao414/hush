@@ -31,6 +31,7 @@ targets:
     sources:
       - path: Hush
       - path: Shared
+      - path: HushKeyboard/Typing/TypingPreferences.swift
     dependencies:
       - target: HushKeyboard
         embed: true
@@ -84,7 +85,7 @@ targets:
           NSExtensionPointIdentifier: com.apple.keyboard-service
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardViewController
           NSExtensionAttributes:
-            IsASCIICapable: false
+            IsASCIICapable: true
             PrefersRightToLeft: false
             PrimaryLanguage: en-US
             # Needed for the shared App Group (talking to the app); the keyboard does no networking.
@@ -99,6 +100,8 @@ targets:
     platform: iOS
     sources:
       - path: HushTests
+      # The keyboard's typing logic is compiled into the tests directly (an extension can't be @testable imported).
+      - path: HushKeyboard/Typing
     dependencies:
       - target: Hush
     settings:
