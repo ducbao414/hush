@@ -57,8 +57,9 @@ final class KeyboardModel {
         refreshTraits()
         if hasFullAccess {
             KeyboardBridge.markKeyboardSeenWithFullAccess()
-            // Load the web view early: starting its process takes a moment.
-            if let view = controller?.view { mic.attach(to: view) }
+            // A fresh web view each time the keyboard appears (a kept one can come back with a dead mic),
+            // loaded early since starting its process takes a moment.
+            if let view = controller?.view { mic.prepare(in: view) }
         }
         observer = DarwinObserver(KeyboardBridge.stateNotification) { [weak self] in
             Task { @MainActor in self?.reload() }
@@ -76,7 +77,7 @@ final class KeyboardModel {
     /// keyboard); one already sent finishes in Hush, and its text is inserted if the keyboard comes back
     /// within two minutes.
     func deactivate() {
-        if micState != .idle { mic.cancel() }
+        mic.tearDown()
         observer = nil
         refreshTask?.cancel()
         refreshTask = nil
@@ -194,7 +195,7 @@ final class KeyboardModel {
 
     private func startRecording() {
         guard let view = controller?.view else { return }
-        mic.attach(to: view)
+        mic.prepare(in: view)
         mic.start { [weak self] message in
             self?.localMessage = (Self.describe(micError: message), .now)
         }
