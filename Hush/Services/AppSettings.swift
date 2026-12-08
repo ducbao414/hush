@@ -1,0 +1,85 @@
+import Foundation
+
+/// User preferences. Non-secret values live in UserDefaults; the API key lives in the Keychain.
+@MainActor @Observable
+final class AppSettings {
+    private enum Keys {
+        static let model = "modelID"
+        static let mode = "cleanupMode"
+        static let vocabulary = "vocabulary"
+        static let hasCompletedSetup = "hasCompletedSetup"
+        static let saveRecordings = "saveRecordings"
+        static let keyboardSessionMinutes = "keyboardSessionMinutes"
+        static let keyboardAutoStart = "keyboardAutoStart"
+        static let showProcessingDetails = "showProcessingDetails"
+    }
+
+    private let defaults: UserDefaults
+
+    var apiKey: String {
+        didSet { KeychainStore.set(apiKey.trimmingCharacters(in: .whitespacesAndNewlines), for: .geminiAPIKey) }
+    }
+    var modelID: String {
+        didSet { defaults.set(modelID, forKey: Keys.model) }
+    }
+    var cleanupMode: CleanupMode {
+        didSet { defaults.set(cleanupMode.rawValue, forKey: Keys.mode) }
+    }
+    /// One term per line.
+    var vocabularyText: String {
+        didSet { defaults.set(vocabularyText, forKey: Keys.vocabulary) }
+    }
+    /// The first-run setup guide was finished or skipped.
+    var hasCompletedSetup: Bool {
+        didSet { defaults.set(hasCompletedSetup, forKey: Keys.hasCompletedSetup) }
+    }
+    /// Keep each dictation's audio + metadata on-device for accuracy testing. Off by default.
+    var saveRecordings: Bool {
+        didSet { defaults.set(saveRecordings, forKey: Keys.saveRecordings) }
+    }
+
+    /// How long the keyboard session keeps the mic open after the last use; 0 = until ended.
+    var keyboardSessionMinutes: Int {
+        didSet { defaults.set(keyboardSessionMinutes, forKey: Keys.keyboardSessionMinutes) }
+    }
+    /// Start the keyboard session whenever Hush comes to the foreground (Wispr Flow style). Off by
+    /// default: the session starts from the keyboard's mic, so the orange dot shows only around use.
+    var keyboardAutoStart: Bool {
+        didSet { defaults.set(keyboardAutoStart, forKey: Keys.keyboardAutoStart) }
+    }
+
+    /// Developer aid: show which stages produced each result, with timings.
+    var showProcessingDetails: Bool {
+        didSet { defaults.set(showProcessingDetails, forKey: Keys.showProcessingDetails) }
+    }
+
+    var vocabulary: [String] {
+        CleanupService.normalizedVocabulary(vocabularyText.components(separatedBy: .newlines))
+    }
+
+    var hasAPIKey: Bool { !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    var effectiveModelID: String {
+        let m = modelID.trimmingCharacters(in: .whitespacesAndNewlines)
+        return m.isEmpty ? CleanupService.defaultModel : m
+    }
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        apiKey = KeychainStore.string(for: .geminiAPIKey) ?? ""
+        // Users still on the previous default move to the new one; a custom model ID is kept.
+        let storedModel = defaults.string(forKey: Keys.model)
+        modelID = (storedModel == nil || storedModel == "gemini-3.1-flash-lite") ? CleanupService.defaultModel : storedModel!
+        cleanupMode = defaults.string(forKey: Keys.mode).flatMap(CleanupMode.init(rawValue:)) ?? .light
+        vocabularyText = defaults.string(forKey: Keys.vocabulary) ?? ""
+        hasCompletedSetup = defaults.bool(forKey: Keys.hasCompletedSetup)
+        saveRecordings = defaults.bool(forKey: Keys.saveRecordings)
+        keyboardSessionMinutes = defaults.object(forKey: Keys.keyboardSessionMinutes) as? Int ?? 15
+        keyboardAutoStart = defaults.object(forKey: Keys.keyboardAutoStart) as? Bool ?? true
+        showProcessingDetails = defaults.object(forKey: Keys.showProcessingDetails) as? Bool ?? true
+    }
+
+    func makeCleanupService() -> CleanupService {
+        CleanupService(apiKey: apiKey, model: effectiveModelID, vocabulary: vocabulary)
+    }
+}

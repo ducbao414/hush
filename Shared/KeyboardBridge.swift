@@ -1,0 +1,132 @@
+import Foundation
+
+/// The contract between the Hush app and the Hush keyboard, through the shared App Group.
+///
+/// Keyboard extensions can't use the microphone, so the app records while a "keyboard session" keeps
+/// its mic open in the background. They talk through shared UserDefaults (the app's state, the last
+/// result, and the keyboard's own check-in) and Darwin notifications, which carry no payload and only
+/// say "something changed" or "do this".
+enum KeyboardBridge {
+    static let appGroupID = "group.com.baonguyen.hush"
+    static let keyboardBundleID = "com.baonguyen.hush.keyboard"
+
+    /// Keyboard → app commands.
+    enum Command: String, CaseIterable, Sendable {
+        case start, stop, cancel
+        var notificationName: String { "com.baonguyen.hush.keyboard.\(rawValue)" }
+    }
+    /// App → keyboard: state or result changed.
+    static let stateNotification = "com.baonguyen.hush.app.state"
+    /// Opened by the keyboard when no session is running: starts one and starts recording.
+    static let sessionURL = URL(string: "hush://session")!
+    /// Opened by the keyboard when setup is incomplete (e.g. no Full Access).
+    static let setupURL = URL(string: "hush://setup")!
+
+    /// The app refreshes `heartbeat` this often while a session is on.
+    static let heartbeatInterval: TimeInterval = 2
+    /// The keyboard treats the session as gone once the heartbeat is older than this (app killed, etc.).
+    static let heartbeatTimeout: TimeInterval = 6
+    /// Results older than this aren't inserted, so a late result never lands in an unrelated field.
+    static let resultMaxAge: TimeInterval = 120
+
+    enum Phase: String, Codable, Hashable, Sendable { case idle, listening, transcribing, cleaning }
+
+    struct AppState: Codable, Equatable, Sendable {
+        var phase: Phase = .idle
+        var heartbeat: Date = .distantPast
+        var sessionEndsAt: Date?
+        /// Why dictation can't start right now (e.g. "Speech model downloading… 40%"); nil when ready.
+        var notReadyReason: String?
+        var message: String?
+        var messageAt: Date?
+
+        func isSessionAlive(now: Date = .now) -> Bool {
+            now.timeIntervalSince(heartbeat) < KeyboardBridge.heartbeatTimeout
+        }
+
+        /// A short notice ("Didn't catch anything") shown for a few seconds after it happens.
+        func recentMessage(now: Date = .now) -> String? {
+            guard let message, let messageAt, now.timeIntervalSince(messageAt) < 6 else { return nil }
+            return message
+        }
+    }
+
+    struct Result: Codable, Equatable, Sendable {
+        var id = UUID()
+        var text: String
+        var createdAt: Date = .now
+        var consumed = false
+
+        func isDeliverable(now: Date = .now) -> Bool {
+            !consumed && now.timeIntervalSince(createdAt) < KeyboardBridge.resultMaxAge
+        }
+    }
+
+    private enum Keys {
+        static let state = "keyboard.appState"
+        static let result = "keyboard.result"
+        static let keyboardSeenWithFullAccess = "keyboard.seenWithFullAccess"
+    }
+
+    static var defaults: UserDefaults? { UserDefaults(suiteName: appGroupID) }
+
+    static func readState(from defaults: UserDefaults? = defaults) -> AppState {
+        decode(defaults?.data(forKey: Keys.state)) ?? AppState()
+    }
+
+    static func writeState(_ state: AppState, to defaults: UserDefaults? = defaults) {
+        defaults?.set(try? JSONEncoder().encode(state), forKey: Keys.state)
+    }
+
+    static func readResult(from defaults: UserDefaults? = defaults) -> Result? {
+        decode(defaults?.data(forKey: Keys.result))
+    }
+
+    static func writeResult(_ result: Result, to defaults: UserDefaults? = defaults) {
+        defaults?.set(try? JSONEncoder().encode(result), forKey: Keys.result)
+    }
+
+    /// The keyboard records that it has run with Full Access (it can only write here if it has it),
+    /// so the app's setup guide can tick that step off.
+    static func markKeyboardSeenWithFullAccess(in defaults: UserDefaults? = defaults) {
+        defaults?.set(true, forKey: Keys.keyboardSeenWithFullAccess)
+    }
+
+    static func keyboardSeenWithFullAccess(in defaults: UserDefaults? = defaults) -> Bool {
+        defaults?.bool(forKey: Keys.keyboardSeenWithFullAccess) ?? false
+    }
+
+    private static func decode<T: Decodable>(_ data: Data?) -> T? {
+        data.flatMap { try? JSONDecoder().decode(T.self, from: $0) }
+    }
+
+    static func post(_ name: String) {
+        CFNotificationCenterPostNotification(
+            CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(name as CFString), nil, nil, true
+        )
+    }
+}
+
+/// Calls `handler` whenever the named Darwin notification is posted, until deallocated.
+final class DarwinObserver: Sendable {
+    private let handler: @Sendable () -> Void
+
+    init(_ name: String, handler: @escaping @Sendable () -> Void) {
+        self.handler = handler
+        CFNotificationCenterAddObserver(
+            CFNotificationCenterGetDarwinNotifyCenter(),
+            Unmanaged.passUnretained(self).toOpaque(),
+            { _, observer, _, _, _ in
+                guard let observer else { return }
+                Unmanaged<DarwinObserver>.fromOpaque(observer).takeUnretainedValue().handler()
+            },
+            name as CFString, nil, .deliverImmediately
+        )
+    }
+
+    deinit {
+        CFNotificationCenterRemoveEveryObserver(
+            CFNotificationCenterGetDarwinNotifyCenter(), Unmanaged.passUnretained(self).toOpaque()
+        )
+    }
+}

@@ -1,0 +1,221 @@
+import SwiftUI
+
+struct SettingsView: View {
+    @Environment(AppSettings.self) private var settings
+    @Environment(ParakeetEngine.self) private var parakeet
+    @Environment(KeyboardSession.self) private var keyboard
+    @State private var revealKey = false
+    @State private var test: TestState = .idle
+    @State private var recordings = RecordingStore.summary()
+    @State private var confirmDeleteRecordings = false
+
+    enum TestState: Equatable {
+        case idle, running
+        case success(String)
+        case failure(String)
+    }
+
+    var body: some View {
+        @Bindable var settings = settings
+        NavigationStack {
+            Form {
+                geminiSection(settings: $settings.apiKey, model: $settings.modelID)
+
+                Section {
+                    Picker("Cleanup", selection: $settings.cleanupMode) {
+                        ForEach(CleanupMode.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .listRowSeparator(.hidden)
+                } header: {
+                    Text("Cleanup")
+                } footer: {
+                    Text(settings.cleanupMode.explanation)
+                }
+
+                Section {
+                    TextEditor(text: $settings.vocabularyText)
+                        .frame(minHeight: 110)
+                        .font(.body.monospaced())
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
+                } header: {
+                    Text("Custom vocabulary")
+                } footer: {
+                    Text("One term per line: names, jargon, product names. Hush gives them to Gemini so they're spelled exactly (cleanup must be on).")
+                }
+
+                keyboardSection(minutes: $settings.keyboardSessionMinutes, autoStart: $settings.keyboardAutoStart)
+
+                speechModelSection
+
+                recordingsSection(save: $settings.saveRecordings)
+            }
+            .navigationTitle("Settings")
+            .scrollDismissesKeyboard(.interactively)
+            .onAppear { recordings = RecordingStore.summary() }
+            .onChange(of: settings.saveRecordings) { recordings = RecordingStore.summary() }
+            .onChange(of: settings.apiKey) { test = .idle }
+            .onChange(of: settings.modelID) { test = .idle }
+        }
+    }
+
+    // MARK: - Gemini
+
+    private func geminiSection(settings key: Binding<String>, model: Binding<String>) -> some View {
+        Section {
+            HStack {
+                Group {
+                    if revealKey {
+                        TextField("API key", text: key)
+                    } else {
+                        SecureField("API key", text: key)
+                    }
+                }
+                .textContentType(.password)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .font(.body.monospaced())
+                Button {
+                    revealKey.toggle()
+                } label: {
+                    Image(systemName: revealKey ? "eye.slash" : "eye")
+                }
+                .buttonStyle(.borderless)
+                .foregroundStyle(.secondary)
+            }
+            LabeledContent("Model") {
+                TextField(CleanupService.defaultModel, text: model)
+                    .multilineTextAlignment(.trailing)
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                    .font(.callout.monospaced())
+            }
+            Button {
+                runTest()
+            } label: {
+                HStack {
+                    Text("Test cleanup")
+                    Spacer()
+                    testStatus
+                }
+            }
+            .disabled(test == .running || !settings.hasAPIKey)
+        } header: {
+            Text("Gemini")
+        } footer: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Your key is stored in the iOS Keychain on this device only.")
+                Link("Get a key from Google AI Studio", destination: URL(string: "https://aistudio.google.com/apikey")!)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var testStatus: some View {
+        switch test {
+        case .idle: EmptyView()
+        case .running: ProgressView()
+        case .success(let ms):
+            Label(ms, systemImage: "checkmark.circle.fill").foregroundStyle(.green).font(.footnote)
+        case .failure(let message):
+            Text(message).foregroundStyle(.red).font(.footnote).multilineTextAlignment(.trailing)
+        }
+    }
+
+    private func runTest() {
+        test = .running
+        let service = settings.makeCleanupService()
+        Task {
+            let clock = ContinuousClock()
+            let start = clock.now
+            do {
+                _ = try await service.clean("um so uh this is is a test of hush", mode: .light)
+                let ms = Int((clock.now - start) / .milliseconds(1))
+                test = .success("OK · \(ms) ms")
+            } catch {
+                test = .failure(error.localizedDescription)
+            }
+        }
+    }
+
+    // MARK: - Recordings (testing)
+
+    private func recordingsSection(save: Binding<Bool>) -> some View {
+        Section {
+            Toggle("Show processing details", isOn: Bindable(settings).showProcessingDetails)
+            Toggle("Save recordings", isOn: save)
+            if recordings.count > 0 {
+                LabeledContent("Saved", value: "\(recordings.count) · \(ByteCountFormatter.string(fromByteCount: recordings.bytes, countStyle: .file))")
+                ShareLink(item: RecordingsArchive(), preview: SharePreview("Hush recordings (\(recordings.count))")) {
+                    Label("Export recordings", systemImage: "square.and.arrow.up")
+                }
+                Button("Delete all recordings", role: .destructive) {
+                    confirmDeleteRecordings = true
+                }
+                .confirmationDialog("Delete all \(recordings.count) recordings?", isPresented: $confirmDeleteRecordings, titleVisibility: .visible) {
+                    Button("Delete", role: .destructive) {
+                        RecordingStore.deleteAll()
+                        recordings = RecordingStore.summary()
+                    }
+                }
+            }
+        } header: {
+            Text("Accuracy testing")
+        } footer: {
+            Text("Processing details show, in History and briefly on the keyboard, which stages made the text and how long each took (e.g. Parakeet → Gemini, or Gemini failed). Save recordings keeps each dictation's audio (about 2 MB a minute) and what Hush produced, on this device only, so you can export them as a zip to compare speech engines. Deleting a history entry deletes its recording.")
+        }
+    }
+
+    // MARK: - Keyboard
+
+    private func keyboardSection(minutes: Binding<Int>, autoStart: Binding<Bool>) -> some View {
+        Section {
+            Toggle("Ready the keyboard when Hush opens", isOn: autoStart)
+            Picker("Mic stays ready for", selection: minutes) {
+                ForEach([5, 15, 30, 60], id: \.self) { Text("\($0) min").tag($0) }
+                Text("Until I end it").tag(0)
+            }
+            if keyboard.isActive {
+                Button("Turn off the keyboard mic now", role: .destructive) { keyboard.end() }
+            }
+            Button("Show setup guide") { settings.hasCompletedSetup = false }
+        } header: {
+            Text("Keyboard")
+        } footer: {
+            Text("Keyboards can't use the microphone, so the keyboard's mic opens Hush for a moment to turn it on, and Hush keeps it ready in the background (the orange dot) for this long after the last use. With \"Ready the keyboard when Hush opens\" on, opening Hush starts it too, so the first tap doesn't need the trip. Turn it off to keep the orange dot away until you tap the mic.")
+        }
+    }
+
+    // MARK: - Speech model
+
+    private var speechModelSection: some View {
+        Section {
+            switch parakeet.status {
+            case .ready:
+                LabeledContent("Parakeet v3") {
+                    Label("Ready", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                }
+            case .notLoaded:
+                LabeledContent("Parakeet v3") { Text("Not loaded").foregroundStyle(.secondary) }
+            case .loading:
+                LabeledContent("Parakeet v3") { ProgressView() }
+            case .downloading(let progress):
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Downloading Parakeet v3… \(progress.formatted(.percent.precision(.fractionLength(0))))")
+                    ProgressView(value: progress)
+                }
+            case .failed(let message):
+                VStack(alignment: .leading, spacing: 6) {
+                    Label("Couldn't load Parakeet: \(message)", systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                    Button("Retry") { Task { await parakeet.prepare() } }
+                }
+            }
+        } header: {
+            Text("Speech model")
+        } footer: {
+            Text("Parakeet runs on your iPhone (about 0.5 GB, downloaded once) and detects the language automatically. Dictation is available once it's ready.")
+        }
+    }
+}

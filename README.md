@@ -1,0 +1,45 @@
+# Hush
+
+Personal iOS dictation **keyboard**. The Hush app is its companion: it records and processes in the background, and holds setup, history and settings. See `hush-spec.md`.
+
+## Pipeline
+1. **Record** the mic to memory as 16 kHz mono (started/stopped from the keyboard; no live transcript).
+2. **On-device draft** with **Parakeet TDT v3** via [FluidAudio](https://github.com/FluidInference/FluidAudio) (~0.5 GB model, downloaded on first launch; ~65x real time on an iPhone 16e). Recording is disabled until the model is loaded. (Gemini alone without a draft was tested as a fallback and rejected: it duplicated a whole passage, 6 of 6 runs.)
+3. **Cleanup**: the audio (AAC 32 kbps) + the draft + custom vocabulary go to **`gemini-3.5-flash-lite`**, which listens to the audio and uses the draft as a hint. On failure/timeout/offline, the draft is inserted with a notice on the keyboard. Cleanup mode Off skips Gemini entirely and inserts Parakeet's text (punctuated, but with fillers like "um" kept).
+
+Why: on 13 real dictations, words wrong were Apple + text cleanup 5.4%, Parakeet alone 4.2%, Parakeet + audio to 3.5 Flash-Lite 2.1–2.7%. Apple misheard e.g. fence→fans, Ellie→Ali, bungalow→Bengal; Parakeet + Gemini got them right.
+
+
+## Keyboard
+Keyboards can't use the mic, so the Hush app records while a **keyboard session** keeps its mic open in the background (`UIBackgroundModes: audio`, orange dot).
+- First launch shows a setup guide: microphone → add the keyboard + **Allow Full Access** (one button to Hush's page in Settings) → optional Gemini key → try it. Full Access is needed for the shared App Group `group.com.baonguyen.hush`; the keyboard does no networking.
+- A session starts whenever Hush opens (Settings › Keyboard › "Ready the keyboard when Hush opens", on by default) or from the keyboard: with no session, the mic tap opens Hush for a moment (◀ to go back). During a session taps dictate in place: mic → speak → **Done** (or ✕ to cancel) → text inserted (with **Undo**). The orange dot shows only while a session is on.
+- Mic tap with no session: the keyboard opens `hush://session` (via the responder-chain `openURL:options:completionHandler:` workaround), Hush starts the session and records; tap ◀ to return.
+- The keyboard sends explicit start/stop/cancel commands (Darwin notifications); Hush mirrors its state + a heartbeat to the App Group; results are inserted once, only within 2 minutes. The keyboard shows waiting/listening/transcribing/cleaning, model download progress, no-session and no-Full-Access states.
+- The session ends after the idle time in Settings › Keyboard (default 15 min, or until turned off), from Settings › Keyboard › Turn off the keyboard mic now, or when an interruption takes the mic. Swiping Hush away during a session posts a "keyboard paused" notification (scheduled in `willTerminate`) that reopens Hush.
+- Parakeet uses the CPU + Neural Engine (not the GPU), so it runs while Hush is in the background.
+- Code: `Shared/KeyboardBridge.swift` (contract), `Hush/Services/KeyboardSession.swift` + `DictationController.swift` (app side), `HushKeyboard/` (extension).
+
+## Build & run on your iPhone
+
+1. `brew install xcodegen` (once), then from this folder: `xcodegen generate`
+2. Open `Hush.xcodeproj`.
+3. Select the **Hush** target › Signing & Capabilities › pick your Team. Do the same for **HushKeyboard**.
+   (Or set `DEVELOPMENT_TEAM` in `project.yml` and regenerate, so it sticks.)
+   If the bundle ID is taken, change `com.baonguyen.hush` in `project.yml`.
+4. Plug in your iPhone (iOS 26+, Developer Mode on), choose it as the run destination, Run.
+5. Follow the setup guide in the app.
+
+`project.yml` is the source of truth. Re-run `xcodegen generate` after adding/removing files.
+
+## Tests
+```
+xcodebuild -project Hush.xcodeproj -scheme Hush -destination 'platform=iOS Simulator,name=iPhone 17 Pro' test
+```
+`ParakeetTests` downloads the model (~0.5 GB) and transcribes a bundled clip; run it on a device (add `-skip-testing:HushTests/ParakeetTests` for quick Simulator runs).
+
+## Notes
+- The Gemini API key is stored only in the Keychain (`KeychainStore`). Nothing secret is in the repo.
+- Default model is `gemini-3.5-flash-lite` (faster and steadier with audio than 3.1 Flash-Lite in testing). Gemini latency varies a lot by time of day (1.7 s to 8 s median observed); the timeout is max(8 s, 5 s + 15% of the recording length), after which the on-device draft is used.
+- Parakeet v3 auto-detects among 25 European languages. Custom vocabulary goes to Gemini only: Parakeet's own vocabulary boosting misfired in testing (it turned "Refactor" into "ModelActor").
+- Accuracy testing: Settings › Accuracy testing › **Save recordings** keeps each dictation's audio (16 kHz WAV) plus a JSON sidecar (engine, on-device draft, cleaned text, settings) in Application Support/Recordings. **Export recordings** shares them as one zip. Off by default.
