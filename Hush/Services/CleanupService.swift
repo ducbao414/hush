@@ -15,7 +15,7 @@ enum CleanupMode: String, CaseIterable, Codable, Identifiable, Sendable {
 
     var explanation: String {
         switch self {
-        case .off: "Raw transcript only. No network call."
+        case .off: "Parakeet's on-device transcript, already punctuated. No network call."
         case .light: "Removes filler words and fixes punctuation, capitalization and grammar. Keeps your wording."
         case .polished: "Also tightens phrasing and improves flow, while keeping your meaning and voice."
         }

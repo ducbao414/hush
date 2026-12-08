@@ -17,6 +17,8 @@ enum KeyboardBridge {
     }
     /// App → keyboard: state or result changed.
     static let stateNotification = "com.baonguyen.hush.app.state"
+    /// Keyboard → app: the keyboard just ran with Full Access (so the setup checklist can tick it off live).
+    static let fullAccessNotification = "com.baonguyen.hush.keyboard.fullAccess"
     /// Opened by the keyboard when no session is running: starts one and starts recording.
     static let sessionURL = URL(string: "hush://session")!
     /// Opened by the keyboard when setup is incomplete (e.g. no Full Access).
@@ -90,6 +92,7 @@ enum KeyboardBridge {
     /// so the app's setup guide can tick that step off.
     static func markKeyboardSeenWithFullAccess(in defaults: UserDefaults? = defaults) {
         defaults?.set(true, forKey: Keys.keyboardSeenWithFullAccess)
+        post(fullAccessNotification)
     }
 
     static func keyboardSeenWithFullAccess(in defaults: UserDefaults? = defaults) -> Bool {
@@ -104,6 +107,16 @@ enum KeyboardBridge {
         CFNotificationCenterPostNotification(
             CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(name as CFString), nil, nil, true
         )
+    }
+}
+
+extension DarwinObserver {
+    /// The named Darwin notification as an async sequence; observing stops when iteration ends.
+    static func notifications(_ name: String) -> AsyncStream<Void> {
+        AsyncStream { continuation in
+            let observer = DarwinObserver(name) { continuation.yield() }
+            continuation.onTermination = { _ in _ = observer }
+        }
     }
 }
 

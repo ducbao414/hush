@@ -42,8 +42,8 @@ final class AppSettings {
     var keyboardSessionMinutes: Int {
         didSet { defaults.set(keyboardSessionMinutes, forKey: Keys.keyboardSessionMinutes) }
     }
-    /// Start the keyboard session whenever Hush comes to the foreground (Wispr Flow style). Off by
-    /// default: the session starts from the keyboard's mic, so the orange dot shows only around use.
+    /// Start the keyboard session whenever Hush comes to the foreground (Wispr Flow style). On by
+    /// default; when off, the session starts from the keyboard's mic, so the orange dot shows only around use.
     var keyboardAutoStart: Bool {
         didSet { defaults.set(keyboardAutoStart, forKey: Keys.keyboardAutoStart) }
     }
@@ -70,7 +70,7 @@ final class AppSettings {
         // Users still on the previous default move to the new one; a custom model ID is kept.
         let storedModel = defaults.string(forKey: Keys.model)
         modelID = (storedModel == nil || storedModel == "gemini-3.1-flash-lite") ? CleanupService.defaultModel : storedModel!
-        cleanupMode = defaults.string(forKey: Keys.mode).flatMap(CleanupMode.init(rawValue:)) ?? .light
+        cleanupMode = defaults.string(forKey: Keys.mode).flatMap(CleanupMode.init(rawValue:)) ?? .off
         vocabularyText = defaults.string(forKey: Keys.vocabulary) ?? ""
         hasCompletedSetup = defaults.bool(forKey: Keys.hasCompletedSetup)
         saveRecordings = defaults.bool(forKey: Keys.saveRecordings)

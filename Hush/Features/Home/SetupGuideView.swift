@@ -1,19 +1,22 @@
 import SwiftUI
 
-/// First-run guide: microphone → add the keyboard + Full Access → Gemini key (optional) → try it.
-/// Each step ticks itself off when the user comes back from Settings.
+/// First-run guide: microphone → add the keyboard + Full Access → try it. (Gemini cleanup is opt-in in Settings.)
+/// Each step ticks itself off when the user comes back from Settings. The current step is saved,
+/// because changing Full Access (or other permissions) in Settings makes iOS restart Hush.
 struct SetupGuideView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(ParakeetEngine.self) private var parakeet
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
 
-    enum Step: Int, CaseIterable { case welcome, microphone, keyboard, gemini, tryIt }
+    enum Step: Int, CaseIterable { case welcome, microphone, keyboard, tryIt }
 
-    @State private var step: Step = .welcome
+    @AppStorage("setupGuideStep") private var step: Step = .welcome
+    @FocusState private var checkFieldFocused: Bool
     @State private var status = SetupStatus.current()
     @State private var micDenied = Permissions.microphoneDenied
     @State private var tryText = ""
+    @State private var checkText = ""
 
     var body: some View {
         VStack(spacing: 0) {
@@ -43,13 +46,45 @@ struct SetupGuideView: View {
             if phase == .active { refresh() }
         }
         .onAppear(perform: refresh)
-        .onChange(of: tryText) { refresh() } // the keyboard confirms Full Access when it runs
+        .onChange(of: step) { focusCheckFieldIfNeeded() }
+        .task {
+            // The keyboard checks in as soon as it runs with Full Access; tick the step off right away.
+            for await _ in DarwinObserver.notifications(KeyboardBridge.fullAccessNotification) { refresh() }
+        }
         .interactiveDismissDisabled()
     }
 
     private func refresh() {
         status = .current()
         micDenied = Permissions.microphoneDenied
+        // Nothing left to do on the microphone step (e.g. allowed earlier): move on.
+        if step == .microphone, status.microphone {
+            Task { await KeyboardSession.requestNotificationPermission() } // asks only once
+            step = nextStep(after: .microphone)
+        }
+        focusCheckFieldIfNeeded()
+    }
+
+    /// The first step after `step` that still has something to do.
+    private func nextStep(after step: Step) -> Step {
+        Step.allCases.first { candidate in
+            guard candidate.rawValue > step.rawValue else { return false }
+            switch candidate {
+            case .welcome: return false
+            case .microphone: return !status.microphone
+            case .keyboard: return !(status.keyboardAdded && status.fullAccess)
+            case .tryIt: return true
+            }
+        } ?? .tryIt
+    }
+
+    /// Bring the keyboard up on the Full Access check so it's one 🌐 tap away.
+    private func focusCheckFieldIfNeeded() {
+        guard step == .keyboard, status.keyboardAdded, !status.fullAccess else { return }
+        Task {
+            try? await Task.sleep(for: .milliseconds(400)) // let the view settle after returning from Settings
+            checkFieldFocused = true
+        }
     }
 
     // MARK: - Steps
@@ -60,7 +95,7 @@ struct SetupGuideView: View {
         case .welcome:
             StepHeader(icon: "keyboard.fill", title: "Dictate anywhere with Hush")
             Bullet(icon: "mic.fill", text: "Tap the mic on the Hush keyboard in any app, speak, tap **Done**. The text appears where you're typing.")
-            Bullet(icon: "cpu", text: "Your speech is transcribed on this iPhone, then optionally polished by Gemini.")
+            Bullet(icon: "cpu", text: "Your speech is transcribed right on this iPhone, offline. (Optional Gemini polishing is in Settings.)")
             Bullet(icon: "circle.fill", text: "Keyboards can't use the mic themselves. Opening Hush turns the keyboard's mic on (if it's off, tapping the mic opens Hush for a moment; tap ◀ to go back). Hush then keeps the mic ready for a while (iOS shows an orange dot), so later taps dictate right where you are.")
 
         case .microphone:
@@ -80,30 +115,26 @@ struct SetupGuideView: View {
                 Numbered(1, "Tap **Open Settings** below.")
                 Numbered(2, "Tap **Keyboards**, then turn on **Hush**.")
                 Numbered(3, "Turn on **Allow Full Access**. Hush's keyboard needs it to talk to the app; it doesn't send what you type anywhere.")
-                Numbered(4, "Come back here.")
+                Numbered(4, "Come back here. iOS restarts Hush when Full Access changes, so it may close or reopen; that's normal, and the guide picks up where you left off.")
             }
             VStack(alignment: .leading, spacing: 8) {
                 Check(done: status.keyboardAdded, text: "Hush keyboard added")
-                Check(done: status.fullAccess, text: status.fullAccess ? "Full Access allowed" : "Full Access (confirmed the first time you use the keyboard)")
+                Check(done: status.fullAccess, text: "Full Access allowed")
             }
             .padding(.top, 4)
-
-        case .gemini:
-            @Bindable var settings = settings
-            StepHeader(icon: "sparkles", title: "Polish with Gemini (optional)")
-            Text("With a Gemini API key, Hush sends the recording to Gemini Flash-Lite, which fixes misheard words, removes filler words and self-corrections, and adds punctuation. Without one, you get the on-device transcript as is.")
-                .foregroundStyle(.secondary)
-            SecureField("Paste your Gemini API key", text: $settings.apiKey)
-                .textContentType(.password)
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
-                .padding(12)
-                .background(.quaternary, in: .rect(cornerRadius: 10))
-            Link("Get a key at Google AI Studio", destination: URL(string: "https://aistudio.google.com/apikey")!)
-                .font(.subheadline)
-            Text("Stored in the iOS Keychain on this iPhone only.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            if status.keyboardAdded, !status.fullAccess {
+                // iOS doesn't tell apps whether Full Access is on; only the keyboard knows. Showing it once confirms it.
+                Text("iOS only tells the keyboard itself about Full Access. To confirm it, tap the field below and switch to the Hush keyboard with 🌐.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                TextField("Tap here, then switch to Hush with 🌐", text: $checkText)
+                    .focused($checkFieldFocused)
+                    .padding(12)
+                    .background(.quaternary, in: .rect(cornerRadius: 10))
+                Text("If the keyboard shows a lock, Full Access is still off.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
 
         case .tryIt:
             StepHeader(icon: "text.cursor", title: "Try it")
@@ -128,32 +159,26 @@ struct SetupGuideView: View {
     private var primaryButton: some View {
         switch step {
         case .welcome:
-            bigButton("Get started") { step = .microphone }
+            bigButton("Get started") { step = nextStep(after: .welcome) }
         case .microphone:
             if status.microphone {
-                bigButton("Continue") { step = .keyboard }
+                bigButton("Continue") { step = nextStep(after: .microphone) }
             } else if micDenied {
                 bigButton("Open Settings") { openURL(KeyboardSetup.settingsURL) }
             } else {
                 bigButton("Allow microphone") {
                     Task {
                         _ = await Permissions.requestMicrophone()
-                        refresh()
-                        if status.microphone {
-                            await KeyboardSession.requestNotificationPermission()
-                            step = .keyboard
-                        }
+                        refresh() // moves on (and asks for notifications) once allowed
                     }
                 }
             }
         case .keyboard:
             if status.keyboardAdded {
-                bigButton("Continue") { step = .gemini }
+                bigButton("Continue") { step = .tryIt }
             } else {
                 bigButton("Open Settings") { openURL(KeyboardSetup.settingsURL) }
             }
-        case .gemini:
-            bigButton(settings.hasAPIKey ? "Continue" : "Skip for now") { step = .tryIt }
         case .tryIt:
             bigButton("Done") { finish() }
         }
@@ -162,7 +187,7 @@ struct SetupGuideView: View {
     private var secondaryButton: AnyView? {
         switch step {
         case .keyboard where !status.keyboardAdded:
-            AnyView(Button("I'll do this later") { step = .gemini })
+            AnyView(Button("I'll do this later") { step = .tryIt })
         case .keyboard where !status.fullAccess:
             AnyView(Button("Open Settings again") { openURL(KeyboardSetup.settingsURL) })
         case .welcome:
@@ -186,6 +211,7 @@ struct SetupGuideView: View {
     }
 
     private func finish() {
+        step = .welcome // a reopened guide starts over (and skips what's done)
         settings.hasCompletedSetup = true
     }
 

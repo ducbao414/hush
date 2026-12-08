@@ -53,6 +53,12 @@ struct HomeView: View {
                 if phase == .active { setup = .current() }
             }
             .onAppear { setup = .current() }
+            .task {
+                // The keyboard checks in when it runs with Full Access (e.g. in the Try it field below).
+                for await _ in DarwinObserver.notifications(KeyboardBridge.fullAccessNotification) {
+                    setup = .current()
+                }
+            }
         }
     }
 
