@@ -22,6 +22,11 @@ Wispr Flow-style: the **keyboard records** through a hidden 1×1 web view (`getU
 - The keyboard is a full English QWERTY keyboard (letters / 123 / #+=, Shift + Caps Lock, auto-capitalization, double-space period, key previews, long-press accents, space-bar trackpad, held Delete that speeds up to words, suggestions, conservative autocorrect that one Delete undoes, text replacements). The mic sits in the top bar; while dictating, a Done/Cancel panel replaces the keys. Options in Settings › Typing.
 - Code: `Shared/KeyboardBridge.swift` (contract), `Hush/Services/KeyboardSession.swift` + `DictationController.swift` (app side), `HushKeyboard/` (extension; `WebMic.swift` records).
 
+## Mac app
+A menu bar app with the same pipeline: double-tap **right ⌥** (configurable) in any app, speak, tap it again, and the text is pasted at your cursor (your clipboard is restored afterwards); Esc cancels. A floating pill shows the level and progress. Needs Microphone and Accessibility (to see the key system-wide and to paste); not sandboxed. Code: `HushMac/`, sharing `Core/` with the iPhone app.
+
+Build: `xcodebuild -project Hush.xcodeproj -scheme HushMac -destination 'platform=macOS' -allowProvisioningUpdates build`, then copy `Hush.app` to /Applications (macOS remembers Accessibility per app location).
+
 ## Build & run on your iPhone
 
 1. `brew install xcodegen` (once), then from this folder: `./scripts/setup-llama.sh` (once: downloads llama.cpp's iOS framework and adds a Simulator stub; not committed) and `xcodegen generate`

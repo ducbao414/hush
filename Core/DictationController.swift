@@ -1,8 +1,9 @@
 import Foundation
 import SwiftData
 
-/// The dictation pipeline for audio the keyboard recorded: Parakeet draft → Gemini cleanup → history.
-/// Has no UI of its own; `KeyboardSession` mirrors its progress to the keyboard and delivers the text.
+/// The dictation pipeline for a finished recording: Parakeet draft → Gemini cleanup → history. Shared by
+/// both apps and has no UI of its own: on iOS `KeyboardSession` mirrors its progress to the keyboard and
+/// delivers the text; on the Mac `MacDictation` shows it in the floating pill and pastes the text.
 @MainActor @Observable
 final class DictationController {
     enum Phase: Equatable { case idle, transcribing, cleaning }
@@ -45,7 +46,7 @@ final class DictationController {
 
     // MARK: - Commands
 
-    /// Transcribes (and optionally cleans up) a recording from the keyboard.
+    /// Transcribes (and optionally cleans up) a finished recording.
     func transcribe(_ audio: RecordedAudio) {
         guard phase == .idle else { return }
         if let reason = notReadyReason { return finish(.init(message: reason)) }

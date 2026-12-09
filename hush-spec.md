@@ -8,7 +8,7 @@ A personal iOS app that lets me speak, transcribes my speech on-device, has a ch
 
 ## Target & stack
 
-- **iOS 18.0+**, iPhone only. Developed and tested on iOS 26 only: it builds for iOS 18 (Liquid Glass buttons fall back to the standard style), but it has not been run on iOS 18, and whether the keyboard's web-view recording works there is unknown.
+- **iOS 18.0+**, iPhone; plus a **macOS 15+** menu bar app (see Mac app). Developed and tested on iOS 26 only: it builds for iOS 18 (Liquid Glass buttons fall back to the standard style), but it has not been run on iOS 18, and whether the keyboard's web-view recording works there is unknown.
 - Swift 6 (strict concurrency), SwiftUI, Xcode 26; project generated with **XcodeGen** (`project.yml` is the source of truth)
 - Transcription: **Parakeet TDT v3** on-device, via the [FluidAudio](https://github.com/FluidInference/FluidAudio) Swift package (Core ML). ~0.5 GB model, downloaded once on first launch.
 - Cleanup: **Google Gemini API**, model `gemini-3.5-flash-lite` (keep it configurable; check https://ai.google.dev/gemini-api/docs/models for current IDs)
@@ -196,28 +196,45 @@ Keyboards have tight memory and no access to iOS's own prediction model, but Hus
 - **Prediction:** the cached context is reused (only new tokens are evaluated). Candidate first tokens must start a word (leading space unless at a line start) and match the typed letters; each is extended token by token until the most likely next token starts a new word. Up to 3 words; typed letters keep their case; next words follow Shift.
 - Not in email/URL/number fields or fields with autocorrection off.
 
+## Mac app (HushMac)
+
+A menu bar app (no Dock icon) for dictating into any Mac app. Same pipeline as the iPhone: Parakeet on-device, optional Gemini cleanup, history. No keyboard, background session, white noise or predictions: a Mac app can simply stay running and use the mic when asked.
+
+- **Trigger (hands-free only):** double-tap a right-hand modifier (default right ⌥; also right ⌘ / ⇧ / ⌃ or Fn) to start, tap it once to finish, Esc to cancel. A tap is a press under 0.35 s with no other key involved; a double tap is two within 0.4 s. Watched with a Quartz event tap on its own thread (so typing never lags); Esc is swallowed only while recording.
+- **Insertion:** the text goes on the clipboard (marked transient for clipboard managers), Hush posts ⌘V, and the previous clipboard is restored 0.6 s later unless something else used it. A space is added first when the character before the cursor (read through the Accessibility API, where the app exposes it) is part of a word.
+- **Permissions:** Microphone and Accessibility (the event tap and posting ⌘V). Not sandboxed, hardened runtime off: personal use, not the App Store. Without Accessibility the text is only copied.
+- **Feedback:** a floating pill at the bottom of the screen with the mouse (non-activating panel, never takes focus, ignores clicks): a live level meter while listening, then Transcribing… / Cleaning up…, then notices for 4 s. Optional Tink/Pop sounds.
+- **Menu:** status, Start/Stop/Cancel Dictation, the last 5 dictations (click to copy), Finish Setup…, Settings…, Quit.
+- **Settings:** General (trigger key, sounds, launch at login, permissions, speech model, processing details), Cleanup (mode, Gemini key in the Mac's Keychain, model, audio, vocabulary, Test cleanup), History (keep history, save recordings, list with Copy, Clear).
+- **First run:** a setup window (microphone → Accessibility → speech model → try it), each step ticking itself off; shown at launch until Done.
+
 ## Project structure
 
 ```
-Hush/
+Core/             Shared by both apps: DictationController (Parakeet → Gemini → history), ParakeetEngine,
+                  CleanupService, AudioEncoder, RecordedAudio, KeychainStore, RecordingStore, AppSettings,
+                  Permissions, DictationEntry (SwiftData)
+Hush/             The iPhone app
   App/            HushApp, RootView, URLInbox (hush://session, hush://setup)
   Features/
     Home/         HomeView, SetupGuideView
-    History/      HistoryView (full list), HistoryRow, DictationEntry (SwiftData)
+    History/      HistoryView (full list), HistoryRow
     Settings/     SettingsView
   Services/
-    DictationController.swift (keyboard recording → Parakeet → Gemini → history)
     KeyboardSession.swift     (background session, transcribe requests, state to the keyboard, closed notice)
     BackgroundAudio.swift     (keeps Hush alive with silence; white noise)
-    RecordedAudio.swift       (16 kHz samples, AudioFileLoader)
     KeyboardSetup.swift       (keyboard added / Full Access checks)
     Prediction/               PredictionService (model download, keyboard requests), WordPredictor (llama.cpp)
-    ParakeetEngine.swift, AudioEncoder.swift, CleanupService.swift
-    AppSettings.swift, KeychainStore.swift, Permissions.swift, RecordingStore.swift
 Shared/           KeyboardBridge.swift (app ↔ keyboard contract)
 HushKeyboard/     KeyboardViewController, KeyboardModel (dictation), KeyboardView (top bar, dictation panel), WebMic (recording)
   Typing/         KeysView (keys, touches, previews), TypingEngine, Autocorrector, KeyboardLayout, TypingPreferences
-HushTests/
+HushMac/          The Mac app
+  App/            HushMacApp (menu bar, Settings, setup window), MacSettings
+  Dictation/      MacDictation (trigger → record → pipeline → paste), MicRecorder
+  Input/          TriggerKey + DoubleTapDetector, TriggerMonitor (event tap), TextInserter, AccessibilityAccess
+  UI/             MenuContent, PillPanel, SetupView, MacSettingsView
+HushTests/        iOS tests (Core, keyboard, typing)
+HushMacTests/     Mac tests (double-tap detection)
 ```
 
 ## Acceptance checklist (app)

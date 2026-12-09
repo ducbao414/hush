@@ -1,6 +1,8 @@
 import FluidAudio
 import Foundation
+#if os(iOS)
 import UIKit
+#endif
 
 /// On-device Parakeet TDT v3 (via FluidAudio): downloads the model once, keeps it loaded,
 /// and transcribes finished recordings.
@@ -45,8 +47,10 @@ final class ParakeetEngine {
     private func load() async {
         // Regular (non-background) downloads stall once iOS suspends the app; ask for the
         // extra ~30 s iOS allows so a quick app switch doesn't interrupt the download.
+        #if os(iOS)
         let backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Parakeet download")
         defer { UIApplication.shared.endBackgroundTask(backgroundTask) }
+        #endif
         status = Self.isDownloaded ? .loading : .downloading(0)
         do {
             let models = try await AsrModels.downloadAndLoad(version: .v3) { [weak self] progress in

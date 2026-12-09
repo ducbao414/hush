@@ -1,6 +1,7 @@
 import Foundation
 
-/// User preferences. Non-secret values live in UserDefaults; the API key lives in the Keychain.
+/// User preferences shared by the iOS and Mac apps (each has its own copy). Non-secret values live in
+/// UserDefaults; the API key lives in the Keychain. The Mac app's own options are in `MacSettings`.
 @MainActor @Observable
 final class AppSettings {
     private enum Keys {
@@ -46,10 +47,12 @@ final class AppSettings {
         didSet { defaults.set(saveRecordings, forKey: Keys.saveRecordings) }
     }
 
+    #if os(iOS)
     /// Start the keyboard session whenever Hush comes to the foreground (Wispr Flow style). On by default.
     var keyboardAutoStart: Bool {
         didSet { defaults.set(keyboardAutoStart, forKey: Keys.keyboardAutoStart) }
     }
+    #endif
 
     /// Keep the last 50 dictations (Home › Recent dictations). On by default: it's how to recover a
     /// dictation that didn't make it into the text field.
@@ -57,10 +60,12 @@ final class AppSettings {
         didSet { defaults.set(keepHistory, forKey: Keys.keepHistory) }
     }
 
+    #if os(iOS)
     /// Keyboard typing options; stored in the App Group so the keyboard can read them.
     var typing: TypingPreferences {
         didSet { KeyboardBridge.writeTypingPreferences(typing) }
     }
+    #endif
 
     /// Developer aid: show which stages produced each result, with timings.
     var showProcessingDetails: Bool {
@@ -80,7 +85,9 @@ final class AppSettings {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        #if os(iOS)
         Self.forgetKeychainAfterReinstall(defaults)
+        #endif
         apiKey = KeychainStore.string(for: .geminiAPIKey) ?? ""
         // Users still on the previous default move to the new one; a custom model ID is kept.
         let storedModel = defaults.string(forKey: Keys.model)
@@ -89,14 +96,16 @@ final class AppSettings {
         vocabularyText = defaults.string(forKey: Keys.vocabulary) ?? ""
         hasCompletedSetup = defaults.bool(forKey: Keys.hasCompletedSetup)
         saveRecordings = defaults.bool(forKey: Keys.saveRecordings)
+        #if os(iOS)
         keyboardAutoStart = defaults.object(forKey: Keys.keyboardAutoStart) as? Bool ?? true
-        showProcessingDetails = defaults.object(forKey: Keys.showProcessingDetails) as? Bool ?? true
         typing = KeyboardBridge.readTypingPreferences()
+        #endif
+        showProcessingDetails = defaults.object(forKey: Keys.showProcessingDetails) as? Bool ?? true
         keepHistory = defaults.object(forKey: Keys.keepHistory) as? Bool ?? true
         cleanupSendsAudio = defaults.bool(forKey: Keys.cleanupSendsAudio)
     }
 
-    /// iOS deletes UserDefaults when the app is uninstalled but keeps its Keychain items, so a reinstall
+    /// (iOS only.) iOS deletes UserDefaults when the app is uninstalled but keeps its Keychain items, so a reinstall
     /// would still have the old API key. No "installed" marker means a fresh install: forget the Keychain.
     /// (Installs from before the marker existed are recognized by their setup flag, so they keep their key.)
     static func forgetKeychainAfterReinstall(_ defaults: UserDefaults) {

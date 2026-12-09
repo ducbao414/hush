@@ -3,6 +3,7 @@ options:
   bundleIdPrefix: com.baonguyen
   deploymentTarget:
     iOS: "18.0"
+    macOS: "15.0"
   createIntermediateGroups: true
   generateEmptyDirectories: true
 
@@ -32,6 +33,7 @@ targets:
     platform: iOS
     sources:
       - path: Hush
+      - path: Core
       - path: Shared
       - path: HushKeyboard/Typing/TypingPreferences.swift
     dependencies:
@@ -117,7 +119,53 @@ targets:
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/Hush.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Hush
         BUNDLE_LOADER: $(TEST_HOST)
 
+  HushMac:
+    type: application
+    platform: macOS
+    sources:
+      - path: HushMac
+      - path: Core
+    dependencies:
+      - package: FluidAudio
+        product: FluidAudio
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.baonguyen.hush.mac
+        PRODUCT_NAME: Hush
+        INFOPLIST_KEY_CFBundleDisplayName: Hush
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        # Not sandboxed: posting ⌘V and watching the trigger key system-wide need Accessibility,
+        # which sandboxed apps can't use. Personal use, not the App Store.
+        ENABLE_HARDENED_RUNTIME: NO
+    info:
+      path: HushMac/Info.plist
+      properties:
+        CFBundleDisplayName: Hush
+        LSApplicationCategoryType: public.app-category.productivity
+        # Menu bar app: no Dock icon.
+        LSUIElement: true
+        NSMicrophoneUsageDescription: Hush listens to your voice so it can transcribe your dictation on this Mac.
+
+  HushMacTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: HushMacTests
+      # Pure logic, compiled in directly (no host app: it would install a key monitor).
+      - path: HushMac/Input/TriggerKey.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.baonguyen.hush.mac.tests
+        GENERATE_INFOPLIST_FILE: YES
+
 schemes:
+  HushMac:
+    build:
+      targets:
+        HushMac: all
+        HushMacTests: [test]
+    test:
+      targets: [HushMacTests]
   Hush:
     build:
       targets:
