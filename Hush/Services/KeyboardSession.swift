@@ -19,6 +19,7 @@ final class KeyboardSession {
 
     let dictation: DictationController
     @ObservationIgnored private let audio: BackgroundAudio
+    @ObservationIgnored private let predictions: PredictionService
     @ObservationIgnored private var transcribeObserver: DarwinObserver?
     @ObservationIgnored private var heartbeatTask: Task<Void, Never>?
     /// True while a recording the keyboard sent is being processed; only those results go back.
@@ -26,9 +27,10 @@ final class KeyboardSession {
     @ObservationIgnored private var lastMessage: (text: String, at: Date)?
     @ObservationIgnored private var terminateObserver: NSObjectProtocol?
 
-    init(dictation: DictationController, audio: BackgroundAudio) {
+    init(dictation: DictationController, audio: BackgroundAudio, predictions: PredictionService) {
         self.dictation = dictation
         self.audio = audio
+        self.predictions = predictions
         Self.current = self
         dictation.onPhaseChange = { [weak self] in self?.publish() }
         dictation.onFinish = { [weak self] outcome in self?.finished(outcome) }
@@ -125,6 +127,7 @@ final class KeyboardSession {
             state.notReadyReason = dictation.notReadyReason
             state.message = lastMessage?.text
             state.messageAt = lastMessage?.at
+            state.canPredict = predictions.isReady
         }
         KeyboardBridge.writeState(state)
         KeyboardBridge.post(KeyboardBridge.stateNotification)

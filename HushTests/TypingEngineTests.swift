@@ -170,6 +170,54 @@ struct TypingEngineTests {
         #expect(proxy.text == "One end")
     }
 
+    @Test func predictionsFillTheBarBetweenWords() {
+        var asked: [String] = []
+        engine.onPredictionNeeded = { asked.append($0) }
+        type("thank you for ")
+        #expect(asked.last == "Thank you for ")
+        #expect(engine.suggestions.isEmpty) // nothing until Hush answers
+        engine.setPredictions(["your", "the", "this"], for: "Thank you for ")
+        #expect(engine.suggestions.map(\.text) == ["your", "the", "this"])
+        #expect(engine.suggestions.allSatisfy { $0.kind == .prediction })
+        engine.select(engine.suggestions[0])
+        #expect(proxy.text == "Thank you for your ")
+    }
+
+    @Test func predictionsAreCapitalizedAtSentenceStart() {
+        type("done. ")
+        engine.setPredictions(["the", "I"], for: "Done. ")
+        #expect(engine.suggestions.map(\.text) == ["The", "I"])
+    }
+
+    @Test func stalePredictionsAreIgnored() {
+        type("i am ")
+        engine.setPredictions(["going"], for: "I was ")
+        #expect(engine.suggestions.isEmpty)
+    }
+
+    @Test func completionsJoinTheTypedWord() {
+        proxy.autocorrectionType = .no // keep the spell checker's guesses out of it
+        engine.preferences.predictiveText = true
+        type("sorry for the la")
+        engine.setPredictions(["late", "last"], for: "Sorry for the la")
+        // Predictions are off when the field turns off autocorrection, like iOS.
+        #expect(!engine.suggestions.contains { $0.kind == .prediction })
+        proxy.autocorrectionType = .default
+        engine.refresh()
+        engine.setPredictions(["late", "last"], for: "Sorry for the la")
+        #expect(engine.suggestions.first == .init(text: "la", kind: .typed))
+        #expect(engine.suggestions.contains(.init(text: "late", kind: .prediction)))
+        #expect(engine.suggestions.count <= 3)
+    }
+
+    @Test func noPredictionsWhenTurnedOff() {
+        var asked = false
+        engine.onPredictionNeeded = { _ in asked = true }
+        engine.preferences.predictiveText = false
+        type("hello ")
+        #expect(!asked)
+    }
+
     @Test func sentenceStartDetection() {
         #expect(TypingEngine.isSentenceStart(""))
         #expect(TypingEngine.isSentenceStart("Hi. "))

@@ -24,7 +24,7 @@ Wispr Flow-style: the **keyboard records** through a hidden 1×1 web view (`getU
 
 ## Build & run on your iPhone
 
-1. `brew install xcodegen` (once), then from this folder: `xcodegen generate`
+1. `brew install xcodegen` (once), then from this folder: `./scripts/setup-llama.sh` (once: downloads llama.cpp's iOS framework and adds a Simulator stub; not committed) and `xcodegen generate`
 2. Open `Hush.xcodeproj`.
 3. Select the **Hush** target › Signing & Capabilities › pick your Team. Do the same for **HushKeyboard**.
    (Or set `DEVELOPMENT_TEAM` in `project.yml` and regenerate, so it sticks.)

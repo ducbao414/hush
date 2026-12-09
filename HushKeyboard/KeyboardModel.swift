@@ -40,6 +40,12 @@ final class KeyboardModel {
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
     /// Called after a dictation result is inserted (or undone).
     @ObservationIgnored var onInserted: (() -> Void)?
+    /// Predictions from Hush arrived: (words, the text they're for).
+    @ObservationIgnored var onPredictions: (([String], String) -> Void)?
+    @ObservationIgnored private var predictionObserver: DarwinObserver?
+    /// The latest text the typing engine wants predictions for, and the request sent for it.
+    @ObservationIgnored private var predictionText: String?
+    @ObservationIgnored private var sentPrediction: KeyboardBridge.PredictionRequest?
 
     @ObservationIgnored private lazy var mic: WebMic = {
         let mic = WebMic()
@@ -64,6 +70,9 @@ final class KeyboardModel {
         observer = DarwinObserver(KeyboardBridge.stateNotification) { [weak self] in
             Task { @MainActor in self?.reload() }
         }
+        predictionObserver = DarwinObserver(KeyboardBridge.predictionResultNotification) { [weak self] in
+            Task { @MainActor in self?.receivePredictions() }
+        }
         // Also poll: a stale heartbeat (Hush killed) or an expired notice posts nothing.
         refreshTask = Task { [weak self] in
             while !Task.isCancelled {
@@ -79,6 +88,8 @@ final class KeyboardModel {
     func deactivate() {
         mic.tearDown()
         observer = nil
+        predictionObserver = nil
+        sentPrediction = nil
         refreshTask?.cancel()
         refreshTask = nil
     }
@@ -98,6 +109,33 @@ final class KeyboardModel {
         appState = KeyboardBridge.readState()
         resolvePending()
         insertResultIfReady()
+        sendPredictionRequestIfNeeded() // Hush may have just become able to predict
+    }
+
+    // MARK: - Predictions
+
+    /// Hush predicts while it's running with its model loaded; otherwise the bar shows only the
+    /// spell checker's suggestions.
+    var canPredict: Bool { hasFullAccess && sessionAlive && appState.canPredict }
+
+    func requestPredictions(for text: String) {
+        predictionText = text
+        sendPredictionRequestIfNeeded()
+    }
+
+    private func sendPredictionRequestIfNeeded() {
+        guard canPredict, let text = predictionText, sentPrediction?.text != text else { return }
+        // Increasing IDs, also across keyboard launches, so Hush never skips a new request as old.
+        let id = max((sentPrediction?.id ?? 0) + 1, Int(Date().timeIntervalSince1970 * 1000))
+        let request = KeyboardBridge.PredictionRequest(id: id, text: text)
+        sentPrediction = request
+        KeyboardBridge.writePredictionRequest(request)
+        KeyboardBridge.post(KeyboardBridge.predictionRequestNotification)
+    }
+
+    private func receivePredictions() {
+        guard let result = KeyboardBridge.readPredictionResult(), result.id == sentPrediction?.id else { return }
+        onPredictions?(result.words, result.text)
     }
 
     // MARK: - Derived state

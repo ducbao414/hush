@@ -10,6 +10,8 @@ packages:
   FluidAudio:
     url: https://github.com/FluidInference/FluidAudio.git
     from: 0.18.5
+  Llama:
+    path: Packages/Llama
 
 settings:
   base:
@@ -37,6 +39,8 @@ targets:
         embed: true
       - package: FluidAudio
         product: FluidAudio
+      - package: Llama
+        product: Llama
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.baonguyen.hush
@@ -57,7 +61,7 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: com.baonguyen.hush
             CFBundleURLSchemes: [hush]
-        # Keeps the mic open in the background during a keyboard session.
+        # Keeps Hush running in the background (silence or white noise) for the keyboard.
         UIBackgroundModes: [audio]
     entitlements:
       path: Hush/Hush.entitlements

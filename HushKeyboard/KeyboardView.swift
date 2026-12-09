@@ -55,9 +55,8 @@ private struct TopBar: View {
                         .transition(.opacity)
                 } else if model.isDictating {
                     Color.clear
-                } else if !engine.suggestions.isEmpty {
-                    SuggestionStrip(engine: engine)
-                } else if model.lastInsertion != nil {
+                } else if model.lastInsertion != nil, engine.suggestions.allSatisfy({ $0.kind == .prediction }) {
+                    // Right after a dictation, Undo matters more than guessing the next word.
                     Button(action: model.undoTapped) {
                         Label("Undo dictation", systemImage: "arrow.uturn.backward")
                             .font(.subheadline)
@@ -67,6 +66,8 @@ private struct TopBar: View {
                             .background(Color(uiColor: KeyCapView.letterFill), in: Capsule())
                     }
                     .buttonStyle(.plain)
+                } else if !engine.suggestions.isEmpty {
+                    SuggestionStrip(engine: engine)
                 } else {
                     Color.clear
                 }
@@ -93,27 +94,30 @@ private struct SuggestionStrip: View {
                 if index > 0 {
                     Rectangle().fill(.separator).frame(width: 1, height: 22)
                 }
-                Button {
-                    UIDevice.current.playInputClick()
-                    engine.select(item)
-                } label: {
-                    Text(item.kind == .typed && hasCorrection ? "“\(item.text)”" : item.text)
-                        .font(.system(size: 16))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .foregroundStyle(.primary)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background {
-                            if item.kind == .autocorrection {
-                                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                    .fill(Color(uiColor: KeyCapView.letterFill))
-                                    .padding(.vertical, 5)
-                                    .padding(.horizontal, 2)
-                            }
+                // The whole cell is the tap target, not just the word. A keyboard ignores touches on fully
+                // transparent pixels (whatever SwiftUI's content shape says), hence the near-invisible fill.
+                Text(item.kind == .typed && hasCorrection ? "“\(item.text)”" : item.text)
+                    .font(.system(size: 16))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .foregroundStyle(.primary)
+                    .padding(.horizontal, 4)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background {
+                        if item.kind == .autocorrection {
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .fill(Color(uiColor: KeyCapView.letterFill))
+                                .padding(.vertical, 5)
+                                .padding(.horizontal, 2)
                         }
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
+                    }
+                    .background(Color.black.opacity(0.011))
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        UIDevice.current.playInputClick()
+                        engine.select(item)
+                    }
+                    .accessibilityAddTraits(.isButton)
             }
         }
         .padding(.leading, 4)

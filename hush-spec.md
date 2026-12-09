@@ -174,7 +174,8 @@ Goal: dictate directly into any app's text field, Wispr Flow style: tap the mic 
    - Return is labeled per the field's return key type (blue for go/send/search/done…), and disabled when the field requires text.
    - Clicks follow the system's keyboard-click setting; light haptics with Full Access (setting).
    - Settings › Typing: Auto-Correction, Auto-Capitalization, "." Shortcut, Key Haptics (stored in the App Group; without Full Access the keyboard uses the defaults).
-   - Not yet: swipe typing, next-word prediction, emoji (use 🌐 to reach the emoji keyboard), other languages.
+   - **Predictive text** (Settings › Typing, default on): while Hush is running, the bar suggests the next word between words, and context-aware completions while typing one (after the typed word and any autocorrection, before the spell checker's guesses). Right after a dictation, Undo takes the bar instead. Details below.
+   - Not yet: swipe typing, emoji (use 🌐 to reach the emoji keyboard), other languages.
 4. **Session.** A session is Hush alive in the background playing silence (`BackgroundAudio`: `.playback` with `.mixWithOthers`, a looped noise buffer at volume 0; restarted after interruptions). It starts whenever Hush opens if "Ready the keyboard when Hush opens" is on (default), right after the setup guide, or from the keyboard: with no session, the mic opens `hush://session` (via the responder chain, since `UIApplication.open` is unavailable to extensions), and once the heartbeat appears the keyboard starts recording. It lasts until Settings › Keyboard › Turn off the keyboard now, Hush is closed, or iOS stops Hush's audio; there's no timeout (nothing records while idle).
 5. **Dictating.** The keyboard's `WebMic` records (`getUserMedia({audio})` → `MediaRecorder` audio/mp4, 64 kbps); Done stops it, the keyboard writes the file to the App Group (`keyboard-capture.m4a`) and posts a Darwin notification. Hush decodes it, runs Parakeet (+ Gemini if on), and mirrors its state (idle / transcribing / cleaning, not-ready reason, a heartbeat every 2 s, short notices) to App Group `UserDefaults`, posting a Darwin notification on changes. The result goes to the App Group; the keyboard inserts it with `textDocumentProxy.insertText(_:)`, adding a leading space when needed. Each result is inserted once, and never if older than 2 minutes. Cancel (✕) discards the recording. Dismissing the keyboard mid-recording loses that recording (the web view can't record without the keyboard); once sent, the text is inserted when the keyboard comes back within 2 minutes (it's also in Home › Recent dictations).
 6. **Visibility.** iOS's orange dot shows only while the keyboard records. The keyboard treats a heartbeat older than 6 s as no session.
@@ -184,6 +185,16 @@ Goal: dictate directly into any app's text field, Wispr Flow style: tap the mic 
 The keyboard extension has a tight memory limit (~30–48 MB): **no transcription or networking inside the extension**; recording happens in WebKit's process. Parakeet runs on the CPU + Neural Engine (not the GPU), so it works while Hush is in the background.
 
 ---
+
+## Predictive text (in the app)
+
+Keyboards have tight memory and no access to iOS's own prediction model, but Hush is already running in the background whenever the keyboard dictates, so Hush predicts and the keyboard asks.
+
+- **Model:** SmolLM2 360M (base, Apache 2.0), 4-bit GGUF (QuantFactory, 270 MB, SHA-256 checked), downloaded on first launch while Predictive Text is on, kept in Application Support (excluded from backup). Chosen over the 135M after comparing both on everyday sentences ("I'm running a bit" → late; the 135M said "low/short").
+- **Runtime:** llama.cpp's official iOS framework (release pinned in `scripts/setup-llama.sh`), CPU only: background apps can't use the GPU. The model file is memory-mapped and weight repacking is off, so the weights stay file-backed (iOS can page them out) rather than counting toward Hush's memory; the counted part is the 256-token context cache and buffers. The release has no Simulator build, so the script adds an empty stub and predictions are off in the Simulator.
+- **Protocol:** on each text change the keyboard writes `{id, text before the cursor}` to the App Group and posts a Darwin notification; Hush answers only the newest request (fast typing coalesces), writing `{id, text, words}`. The keyboard shows words only while the text still matches. The keyboard asks only when Hush's state says `canPredict` (session alive, model loaded); otherwise the bar shows only spell-checker suggestions.
+- **Prediction:** the cached context is reused (only new tokens are evaluated). Candidate first tokens must start a word (leading space unless at a line start) and match the typed letters; each is extended token by token until the most likely next token starts a new word. Up to 3 words; typed letters keep their case; next words follow Shift.
+- Not in email/URL/number fields or fields with autocorrection off.
 
 ## Project structure
 
@@ -200,6 +211,7 @@ Hush/
     BackgroundAudio.swift     (keeps Hush alive with silence; white noise)
     RecordedAudio.swift       (16 kHz samples, AudioFileLoader)
     KeyboardSetup.swift       (keyboard added / Full Access checks)
+    Prediction/               PredictionService (model download, keyboard requests), WordPredictor (llama.cpp)
     ParakeetEngine.swift, AudioEncoder.swift, CleanupService.swift
     AppSettings.swift, KeychainStore.swift, Permissions.swift, RecordingStore.swift
 Shared/           KeyboardBridge.swift (app ↔ keyboard contract)

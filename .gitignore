@@ -7,3 +7,5 @@ build/
 *.env
 .env*
 Secrets.xcconfig
+# Built by scripts/setup-llama.sh
+Packages/Llama/llama.xcframework/

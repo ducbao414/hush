@@ -6,6 +6,7 @@ struct RootView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(KeyboardSession.self) private var keyboard
     @Environment(ParakeetEngine.self) private var parakeet
+    @Environment(PredictionService.self) private var predictions
     @Environment(URLInbox.self) private var inbox
     @Environment(\.scenePhase) private var scenePhase
     @State private var tab: AppTab = .home
@@ -42,6 +43,7 @@ struct RootView: View {
     /// Runs whenever Hush becomes active or a `hush://` URL arrives.
     private func handleActivation() {
         parakeet.resumeIfNeeded()
+        predictions.resumeIfNeeded(enabled: settings.typing.predictiveText)
         switch inbox.take() {
         case .session:
             // The keyboard's mic was tapped with no session: start one; the keyboard records when back.

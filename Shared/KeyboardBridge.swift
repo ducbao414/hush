@@ -12,6 +12,10 @@ enum KeyboardBridge {
 
     /// Keyboard → app: a recording is waiting at `captureURL`; transcribe it.
     static let transcribeNotification = "com.baonguyen.hush.keyboard.transcribe"
+    /// Keyboard → app: the text before the cursor changed; predict the next words (`PredictionRequest`).
+    static let predictionRequestNotification = "com.baonguyen.hush.keyboard.predict"
+    /// App → keyboard: predictions are ready (`PredictionResult`).
+    static let predictionResultNotification = "com.baonguyen.hush.app.predictions"
     /// App → keyboard: state or result changed.
     static let stateNotification = "com.baonguyen.hush.app.state"
     /// Keyboard → app: the keyboard just ran with Full Access (so the setup checklist can tick it off live).
@@ -37,6 +41,8 @@ enum KeyboardBridge {
         var notReadyReason: String?
         var message: String?
         var messageAt: Date?
+        /// Hush has its prediction model loaded and predictive text is on.
+        var canPredict = false
 
         func isSessionAlive(now: Date = .now) -> Bool {
             now.timeIntervalSince(heartbeat) < KeyboardBridge.heartbeatTimeout
@@ -60,9 +66,25 @@ enum KeyboardBridge {
         }
     }
 
+    /// The text before the cursor (its tail), for next-word prediction.
+    struct PredictionRequest: Codable, Equatable, Sendable {
+        var id: Int
+        var text: String
+    }
+
+    /// Suggestions for `PredictionRequest.text`: next words, or completions of the word being typed.
+    struct PredictionResult: Codable, Equatable, Sendable {
+        var id: Int
+        var text: String
+        var words: [String]
+    }
+
     private enum Keys {
         static let state = "keyboard.appState"
         static let result = "keyboard.result"
+        static let predictionRequest = "keyboard.predictionRequest"
+        static let predictionResult = "keyboard.predictionResult"
+        static let predictiveText = "typing.predictiveText"
         static let keyboardSeenWithFullAccess = "keyboard.seenWithFullAccess"
         static let autoCorrection = "typing.autoCorrection"
         static let autoCapitalization = "typing.autoCapitalization"
@@ -86,6 +108,22 @@ enum KeyboardBridge {
 
     static func writeResult(_ result: Result, to defaults: UserDefaults? = defaults) {
         defaults?.set(try? JSONEncoder().encode(result), forKey: Keys.result)
+    }
+
+    static func readPredictionRequest(from defaults: UserDefaults? = defaults) -> PredictionRequest? {
+        decode(defaults?.data(forKey: Keys.predictionRequest))
+    }
+
+    static func writePredictionRequest(_ request: PredictionRequest, to defaults: UserDefaults? = defaults) {
+        defaults?.set(try? JSONEncoder().encode(request), forKey: Keys.predictionRequest)
+    }
+
+    static func readPredictionResult(from defaults: UserDefaults? = defaults) -> PredictionResult? {
+        decode(defaults?.data(forKey: Keys.predictionResult))
+    }
+
+    static func writePredictionResult(_ result: PredictionResult, to defaults: UserDefaults? = defaults) {
+        defaults?.set(try? JSONEncoder().encode(result), forKey: Keys.predictionResult)
     }
 
     /// The keyboard records that it has run with Full Access (it can only write here if it has it),
@@ -114,6 +152,7 @@ enum KeyboardBridge {
         prefs.autoCapitalization = defaults.object(forKey: Keys.autoCapitalization) as? Bool ?? prefs.autoCapitalization
         prefs.periodShortcut = defaults.object(forKey: Keys.periodShortcut) as? Bool ?? prefs.periodShortcut
         prefs.keyHaptics = defaults.object(forKey: Keys.keyHaptics) as? Bool ?? prefs.keyHaptics
+        prefs.predictiveText = defaults.object(forKey: Keys.predictiveText) as? Bool ?? prefs.predictiveText
         return prefs
     }
 
@@ -122,6 +161,7 @@ enum KeyboardBridge {
         defaults?.set(prefs.autoCapitalization, forKey: Keys.autoCapitalization)
         defaults?.set(prefs.periodShortcut, forKey: Keys.periodShortcut)
         defaults?.set(prefs.keyHaptics, forKey: Keys.keyHaptics)
+        defaults?.set(prefs.predictiveText, forKey: Keys.predictiveText)
     }
 
     private static func decode<T: Decodable>(_ data: Data?) -> T? {

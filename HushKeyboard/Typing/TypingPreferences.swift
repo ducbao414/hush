@@ -5,4 +5,6 @@ struct TypingPreferences: Equatable, Sendable {
     /// Double-tap space for ". ".
     var periodShortcut = true
     var keyHaptics = true
+    /// Next-word suggestions from Hush's on-device language model (only while Hush is running).
+    var predictiveText = true
 }

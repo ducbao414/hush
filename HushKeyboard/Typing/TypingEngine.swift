@@ -8,7 +8,7 @@ final class TypingEngine {
     enum Shift: Equatable { case off, on, locked }
 
     struct Suggestion: Equatable, Identifiable {
-        enum Kind: Equatable { case typed, autocorrection, candidate }
+        enum Kind: Equatable { case typed, autocorrection, candidate, prediction }
         var text: String
         var kind: Kind
         var id: String { "\(kind)|\(text)" }
@@ -41,6 +41,11 @@ final class TypingEngine {
     @ObservationIgnored private var lastCorrection: (original: String, replacement: String, boundary: String)?
     /// A trailing space added by a suggestion, so "." or "," can tuck in before it.
     @ObservationIgnored private var autoSpace = false
+    /// Predictions from Hush and the text they were made for; shown only while that's still the text.
+    @ObservationIgnored private var predicted: (text: String, words: [String])?
+    @ObservationIgnored private var lastPredictionText: String?
+    /// Asks for predictions for this text (the tail of the text before the cursor).
+    @ObservationIgnored var onPredictionNeeded: ((String) -> Void)?
 
     static let wordEndingPunctuation: Set<String> = [".", ",", "?", "!", ";", ":"]
 
@@ -58,6 +63,21 @@ final class TypingEngine {
     var returnKeyEnabled: Bool {
         guard let proxy = proxy(), proxy.enablesReturnKeyAutomatically == true else { return true }
         return proxy.hasText
+    }
+
+    private var predictionsAllowed: Bool {
+        guard preferences.predictiveText, let proxy = proxy() else { return false }
+        if proxy.autocorrectionType == .no { return false }
+        return ![.emailAddress, .URL, .twitter, .asciiCapableNumberPad, .numberPad, .phonePad, .decimalPad].contains(proxy.keyboardType ?? .default)
+    }
+
+    /// What predictions are keyed on: enough of the text before the cursor for the model's context.
+    private var predictionText: String { String(before.suffix(1000)) }
+
+    /// Predictions arrived for `text`.
+    func setPredictions(_ words: [String], for text: String) {
+        predicted = (text, words)
+        updateSuggestions()
     }
 
     private var autocorrectAllowed: Bool {
@@ -245,20 +265,44 @@ final class TypingEngine {
     }
 
     private func updateSuggestions() {
+        var predictions: [String] = []
+        if predictionsAllowed {
+            let text = predictionText
+            if text != lastPredictionText {
+                lastPredictionText = text
+                onPredictionNeeded?(text)
+            }
+            if let predicted, predicted.text == text { predictions = predicted.words }
+        }
         let word = currentWord
-        guard !word.isEmpty, ![.emailAddress, .URL].contains(keyboardType) else {
-            if !suggestions.isEmpty { suggestions = [] }
-            return
+        guard ![.emailAddress, .URL].contains(keyboardType) else { return setSuggestions([]) }
+        guard !word.isEmpty else {
+            // Between words: the next-word predictions, capitalized like the next letter would be.
+            return setSuggestions(predictions.prefix(3).map { Suggestion(text: applyShift($0), kind: .prediction) })
         }
         var list = [Suggestion(text: word, kind: .typed)]
-        let candidates = corrector.candidates(for: word, limit: 2)
         if let (_, correction) = pendingCorrection() {
             list.append(Suggestion(text: correction, kind: .autocorrection))
-            list += candidates.filter { $0 != correction }.prefix(1).map { Suggestion(text: $0, kind: .candidate) }
-        } else {
-            list += candidates.map { Suggestion(text: $0, kind: .candidate) }
         }
+        // Completions that fit the sentence first, then the spell checker's guesses.
+        let fill = predictions.map { Suggestion(text: $0, kind: .prediction) }
+            + corrector.candidates(for: word, limit: 2).map { Suggestion(text: $0, kind: .candidate) }
+        for suggestion in fill where list.count < 3 {
+            if !list.contains(where: { $0.text.lowercased() == suggestion.text.lowercased() }) { list.append(suggestion) }
+        }
+        setSuggestions(list)
+    }
+
+    private func setSuggestions(_ list: [Suggestion]) {
         if list != suggestions { suggestions = list }
+    }
+
+    private func applyShift(_ word: String) -> String {
+        switch shift {
+        case .off: word
+        case .on: word.prefix(1).uppercased() + word.dropFirst()
+        case .locked: word.uppercased()
+        }
     }
 
     // MARK: - Capitalization

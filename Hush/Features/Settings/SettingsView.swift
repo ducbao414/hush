@@ -6,6 +6,7 @@ struct SettingsView: View {
     @Environment(ParakeetEngine.self) private var parakeet
     @Environment(KeyboardSession.self) private var keyboard
     @Environment(BackgroundAudio.self) private var audio
+    @Environment(PredictionService.self) private var predictions
     @State private var revealKey = false
     @State private var test: TestState = .idle
     @State private var recordings = RecordingStore.summary()
@@ -68,11 +69,14 @@ struct SettingsView: View {
                     Toggle("Auto-Capitalization", isOn: $settings.typing.autoCapitalization)
                     Toggle("\u{201C}.\u{201D} Shortcut", isOn: $settings.typing.periodShortcut)
                     Toggle("Key Haptics", isOn: $settings.typing.keyHaptics)
+                    Toggle("Predictive Text", isOn: $settings.typing.predictiveText)
+                    predictionStatusRow
                 } header: {
                     Text("Typing")
                 } footer: {
-                    Text("Double-tapping the space bar types a period and a space. Delete right after an autocorrection to undo it. Hold a letter for accents; hold or swipe the space bar to move the cursor. Your text replacements (Settings › General › Keyboard) work too.")
+                    Text("Double-tapping the space bar types a period and a space. Delete right after an autocorrection to undo it. Hold a letter for accents; hold or swipe the space bar to move the cursor. Your text replacements (Settings › General › Keyboard) work too.\n\nPredictive Text suggests the next word with a small language model (\(PredictionService.downloadSizeText), downloaded once) that runs on this iPhone inside Hush, so it works only while Hush is running. What you type never leaves your iPhone.")
                 }
+                .onChange(of: settings.typing.predictiveText) { _, on in predictions.setEnabled(on) }
 
                 speechModelSection
 
@@ -250,6 +254,32 @@ struct SettingsView: View {
             Text("Keyboard")
         } footer: {
             Text("The keyboard records your voice itself; Hush transcribes it in the background. To stay running, Hush plays silence (no mic, no orange dot) until you turn it off or close Hush. If Hush isn't running, the keyboard's mic opens it for a moment; tap ◀ to go back and it starts listening.")
+        }
+    }
+
+    // MARK: - Predictive text
+
+    @ViewBuilder
+    private var predictionStatusRow: some View {
+        switch predictions.status {
+        case .off, .ready:
+            EmptyView()
+        case .downloading(let progress):
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Downloading prediction model… \(progress.formatted(.percent.precision(.fractionLength(0))))")
+                    .font(.subheadline)
+                ProgressView(value: progress)
+            }
+        case .loading:
+            Label("Loading prediction model…", systemImage: "cpu")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        case .failed(let message):
+            VStack(alignment: .leading, spacing: 6) {
+                Label("Prediction model failed: \(message)", systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+                Button("Retry") { predictions.setEnabled(true) }
+            }
         }
     }
 

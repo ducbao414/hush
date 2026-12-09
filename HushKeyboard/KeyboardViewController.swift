@@ -2,8 +2,8 @@ import SwiftUI
 import UIKit
 
 /// The Hush keyboard: a full QWERTY keyboard plus a dictation mic.
-/// No audio, transcription or networking happens here (keyboard memory is tight and the mic is off
-/// limits); the Hush app does the dictation work and hands back text through `KeyboardBridge`.
+/// Recording happens in a web view (`WebMic`); transcription and next-word prediction run in the Hush
+/// app (keyboard memory is tight), which hands back text through `KeyboardBridge`.
 final class KeyboardViewController: UIInputViewController {
     private lazy var model = KeyboardModel(controller: self)
     private lazy var engine = TypingEngine { [weak self] in self?.textDocumentProxy }
@@ -20,6 +20,8 @@ final class KeyboardViewController: UIInputViewController {
         super.viewDidLoad()
         engine.onKeysChanged = { [weak self] in self?.keysView.reload() }
         engine.onEdit = { [weak self] in self?.model.refreshTraits() }
+        engine.onPredictionNeeded = { [weak self] text in self?.model.requestPredictions(for: text) }
+        model.onPredictions = { [weak self] words, text in self?.engine.setPredictions(words, for: text) }
         model.onInserted = { [weak self] in
             self?.engine.resetWordState()
             self?.engine.refresh()

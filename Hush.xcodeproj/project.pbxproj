@@ -16,9 +16,11 @@
 		290ACB2DBEF5CCD2D9390A2B /* TypingEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B188942725A7C93F544CABE9 /* TypingEngine.swift */; };
 		2EA6428C65AEA45AB7A3C155 /* KeyboardModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73D1B0CF98F2D62D18B5F7AD /* KeyboardModel.swift */; };
 		2EAEA3EEB55CB0C85FD47745 /* HushKeyboard.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 4847886A8E9936533D54BF4B /* HushKeyboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		2ED0B9D0E81092AA653186A8 /* PredictionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C309078E7417ADB21F193168 /* PredictionTests.swift */; };
 		3675849ECE25C6FE0F4CB4A6 /* sample-en.caf in Resources */ = {isa = PBXBuildFile; fileRef = 971F29F9D97326F328BEB663 /* sample-en.caf */; };
 		374987289324E81D709F1BF6 /* KeyboardSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF0913FB81EB943B069434ED /* KeyboardSession.swift */; };
 		40F826AFB04A6D3D568B58C6 /* HistoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7BE5511BAC95675465D6F3C /* HistoryTests.swift */; };
+		43C98B19B0BF8255462ABEDF /* Llama in Frameworks */ = {isa = PBXBuildFile; productRef = BD73C87B9F837C0465EDD7B3 /* Llama */; };
 		49B68EC22004776A8E65A042 /* KeysView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1096A1199B9AE93BFAEEEE59 /* KeysView.swift */; };
 		54DD9369C9BD9F9713776B02 /* Autocorrector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D29C3E2A0F9B983EB9E1F42 /* Autocorrector.swift */; };
 		5A5C87CB70EAB2C1FC1ACCD4 /* KeyboardLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0811899A59D7CF32051F9619 /* KeyboardLayout.swift */; };
@@ -29,6 +31,7 @@
 		679E7FB1E5248F080E391BB7 /* HushApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D1B08BB3FA88A4437C63DB5 /* HushApp.swift */; };
 		69EAC4B13F5285768EA9A062 /* TypingEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B188942725A7C93F544CABE9 /* TypingEngine.swift */; };
 		71F4A5C04B750DC71731F7E2 /* CleanupServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E6637179A1AC94282DA665B /* CleanupServiceTests.swift */; };
+		7F4B32258818D6F799406266 /* PredictionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C5CDFF9D3D91E75AB7ADFF2 /* PredictionService.swift */; };
 		849C8CF8518EFA290C51CDF9 /* KeyboardBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E64C675E759B4713F6133A /* KeyboardBridge.swift */; };
 		8947789502DD39365FFFE5BD /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8A7CB3FDE5DDB547DA10CCB /* SettingsView.swift */; };
 		89A4A3597FFC9B86BDC97559 /* BackgroundAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = A91C6D0F926C3389841AD813 /* BackgroundAudio.swift */; };
@@ -43,6 +46,7 @@
 		B67A7C13FAE08634D995482C /* ParakeetEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55445C2F386411A022FB7816 /* ParakeetEngine.swift */; };
 		B7282A658191A3EC9EED940A /* RecordingStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6F211BBDA4B6F92F4817E87 /* RecordingStoreTests.swift */; };
 		B940DE0D66A1B8E9526F2367 /* FluidAudio in Frameworks */ = {isa = PBXBuildFile; productRef = AB2130360AFDACF1D798EB3A /* FluidAudio */; };
+		B97B35E2DD3BE307D5FE83EA /* WordPredictor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE4A5C2A8AB23A44478BC13D /* WordPredictor.swift */; };
 		BD223FBBACCFD3693D78A2AE /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 18DF4594C7A18174F76068FA /* Assets.xcassets */; };
 		CB54F723F190EBDDA38E06D0 /* Permissions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03D204C1554C74D9FC6DFCFF /* Permissions.swift */; };
 		D33F56A2B205F8B70CC93DF1 /* KeyboardBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E64C675E759B4713F6133A /* KeyboardBridge.swift */; };
@@ -103,6 +107,7 @@
 		471ED8F527E46C891B0128C7 /* ParakeetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParakeetTests.swift; sourceTree = "<group>"; };
 		4847886A8E9936533D54BF4B /* HushKeyboard.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = HushKeyboard.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		55445C2F386411A022FB7816 /* ParakeetEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParakeetEngine.swift; sourceTree = "<group>"; };
+		5C5CDFF9D3D91E75AB7ADFF2 /* PredictionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredictionService.swift; sourceTree = "<group>"; };
 		60C549CD5792B27EBB75E92D /* TypingEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TypingEngineTests.swift; sourceTree = "<group>"; };
 		664D0852F7C4BB53CCD3F928 /* Hush.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Hush.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		6967308C76EEA0D79062AB9F /* RecordedAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordedAudio.swift; sourceTree = "<group>"; };
@@ -114,6 +119,7 @@
 		867BF36FCF7D69847BEDAAF3 /* WebMic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebMic.swift; sourceTree = "<group>"; };
 		88D5F1E34276D7F28423D584 /* HushTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = HushTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		8D89A391CD459E1E98818922 /* SetupGuideView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupGuideView.swift; sourceTree = "<group>"; };
+		9083799CF16677B5DC906585 /* Llama */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Llama; path = Packages/Llama; sourceTree = SOURCE_ROOT; };
 		94A573A85E0A05DFC88CF107 /* TypingPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TypingPreferences.swift; sourceTree = "<group>"; };
 		971F29F9D97326F328BEB663 /* sample-en.caf */ = {isa = PBXFileReference; path = "sample-en.caf"; sourceTree = "<group>"; };
 		99508E3D83E6A1E5CE2B9DF2 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
@@ -121,12 +127,14 @@
 		9E6637179A1AC94282DA665B /* CleanupServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CleanupServiceTests.swift; sourceTree = "<group>"; };
 		A6632E149609AFFC494E4F28 /* KeyboardSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardSetup.swift; sourceTree = "<group>"; };
 		A91C6D0F926C3389841AD813 /* BackgroundAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundAudio.swift; sourceTree = "<group>"; };
+		AE4A5C2A8AB23A44478BC13D /* WordPredictor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordPredictor.swift; sourceTree = "<group>"; };
 		AEEDEDD951E6974D2CC07070 /* AudioEncoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioEncoder.swift; sourceTree = "<group>"; };
 		AF0913FB81EB943B069434ED /* KeyboardSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardSession.swift; sourceTree = "<group>"; };
 		B188942725A7C93F544CABE9 /* TypingEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TypingEngine.swift; sourceTree = "<group>"; };
 		B1B1BB92CB4063F29DF2D0B7 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		B8A7CB3FDE5DDB547DA10CCB /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		BC079BD5F34656B6F461B321 /* KeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
+		C309078E7417ADB21F193168 /* PredictionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredictionTests.swift; sourceTree = "<group>"; };
 		C7BE5511BAC95675465D6F3C /* HistoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryTests.swift; sourceTree = "<group>"; };
 		D30E5D3DD86D99B3A876F7DD /* DictationController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationController.swift; sourceTree = "<group>"; };
 		D7BCCF7CAADB6ED433570FDD /* URLInbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = URLInbox.swift; sourceTree = "<group>"; };
@@ -139,6 +147,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B940DE0D66A1B8E9526F2367 /* FluidAudio in Frameworks */,
+				43C98B19B0BF8255462ABEDF /* Llama in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -184,6 +193,7 @@
 				3AF32BD3ED2042D0DB9171AF /* Hush */,
 				14F5C9EA6841043EACBDA20D /* HushKeyboard */,
 				9CDE67D44D925DEEEA17047D /* HushTests */,
+				A6439169E49ADA72B4662C1E /* Packages */,
 				7B53C84968F6225273C1F2E1 /* Shared */,
 				E3B8C55CC9776F358EDB9706 /* Products */,
 			);
@@ -204,6 +214,7 @@
 				03D204C1554C74D9FC6DFCFF /* Permissions.swift */,
 				6967308C76EEA0D79062AB9F /* RecordedAudio.swift */,
 				706B2A17945B7697BA19E230 /* RecordingStore.swift */,
+				A0AD3B48E5D546F4E423E388 /* Prediction */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -254,11 +265,21 @@
 				9E6637179A1AC94282DA665B /* CleanupServiceTests.swift */,
 				C7BE5511BAC95675465D6F3C /* HistoryTests.swift */,
 				471ED8F527E46C891B0128C7 /* ParakeetTests.swift */,
+				C309078E7417ADB21F193168 /* PredictionTests.swift */,
 				F6F211BBDA4B6F92F4817E87 /* RecordingStoreTests.swift */,
 				60C549CD5792B27EBB75E92D /* TypingEngineTests.swift */,
 				BE9B092A8B4777564152AFC1 /* Resources */,
 			);
 			path = HushTests;
+			sourceTree = "<group>";
+		};
+		A0AD3B48E5D546F4E423E388 /* Prediction */ = {
+			isa = PBXGroup;
+			children = (
+				5C5CDFF9D3D91E75AB7ADFF2 /* PredictionService.swift */,
+				AE4A5C2A8AB23A44478BC13D /* WordPredictor.swift */,
+			);
+			path = Prediction;
 			sourceTree = "<group>";
 		};
 		A0B46A08E0F4BA55CF610969 /* Typing */ = {
@@ -271,6 +292,14 @@
 				94A573A85E0A05DFC88CF107 /* TypingPreferences.swift */,
 			);
 			path = Typing;
+			sourceTree = "<group>";
+		};
+		A6439169E49ADA72B4662C1E /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				9083799CF16677B5DC906585 /* Llama */,
+			);
+			path = Packages;
 			sourceTree = "<group>";
 		};
 		BE9B092A8B4777564152AFC1 /* Resources */ = {
@@ -338,6 +367,7 @@
 			name = Hush;
 			packageProductDependencies = (
 				AB2130360AFDACF1D798EB3A /* FluidAudio */,
+				BD73C87B9F837C0465EDD7B3 /* Llama */,
 			);
 			productName = Hush;
 			productReference = 664D0852F7C4BB53CCD3F928 /* Hush.app */;
@@ -394,6 +424,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				47656CB38276AFB29329F487 /* XCRemoteSwiftPackageReference "FluidAudio" */,
+				461A67847AD43CC33CEFF29E /* XCLocalSwiftPackageReference "Packages/Llama" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = E3B8C55CC9776F358EDB9706 /* Products */;
@@ -446,6 +477,7 @@
 				E6359DDB6DC87306269ED1E7 /* KeychainStore.swift in Sources */,
 				B67A7C13FAE08634D995482C /* ParakeetEngine.swift in Sources */,
 				CB54F723F190EBDDA38E06D0 /* Permissions.swift in Sources */,
+				7F4B32258818D6F799406266 /* PredictionService.swift in Sources */,
 				002B510C254E404161448130 /* RecordedAudio.swift in Sources */,
 				E621D82DD63849AA7DDEAB85 /* RecordingStore.swift in Sources */,
 				617C7AD9233060D2FDE70172 /* RootView.swift in Sources */,
@@ -453,6 +485,7 @@
 				8FA5FFE311EA9B5968855F23 /* SetupGuideView.swift in Sources */,
 				9AF633909A27D34BDD078D2C /* TypingPreferences.swift in Sources */,
 				F0439D57C1AE8AA1D7D4A724 /* URLInbox.swift in Sources */,
+				B97B35E2DD3BE307D5FE83EA /* WordPredictor.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -483,6 +516,7 @@
 				5A5C87CB70EAB2C1FC1ACCD4 /* KeyboardLayout.swift in Sources */,
 				49B68EC22004776A8E65A042 /* KeysView.swift in Sources */,
 				A9F07DDBCD49D4B4A105E712 /* ParakeetTests.swift in Sources */,
+				2ED0B9D0E81092AA653186A8 /* PredictionTests.swift in Sources */,
 				B7282A658191A3EC9EED940A /* RecordingStoreTests.swift in Sources */,
 				290ACB2DBEF5CCD2D9390A2B /* TypingEngine.swift in Sources */,
 				9155353CA9D085F315ADC735 /* TypingEngineTests.swift in Sources */,
@@ -792,6 +826,13 @@
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		461A67847AD43CC33CEFF29E /* XCLocalSwiftPackageReference "Packages/Llama" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/Llama;
+		};
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCRemoteSwiftPackageReference section */
 		47656CB38276AFB29329F487 /* XCRemoteSwiftPackageReference "FluidAudio" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -808,6 +849,10 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 47656CB38276AFB29329F487 /* XCRemoteSwiftPackageReference "FluidAudio" */;
 			productName = FluidAudio;
+		};
+		BD73C87B9F837C0465EDD7B3 /* Llama */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Llama;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

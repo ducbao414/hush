@@ -8,6 +8,7 @@ struct HushApp: App {
     @State private var parakeet: ParakeetEngine
     @State private var keyboard: KeyboardSession
     @State private var audio: BackgroundAudio
+    @State private var predictions: PredictionService
     @State private var inbox = URLInbox()
 
     init() {
@@ -25,8 +26,10 @@ struct HushApp: App {
         _settings = State(initialValue: settings)
         _parakeet = State(initialValue: parakeet)
         let audio = BackgroundAudio()
+        let predictions = PredictionService()
         _audio = State(initialValue: audio)
-        _keyboard = State(initialValue: KeyboardSession(dictation: dictation, audio: audio))
+        _predictions = State(initialValue: predictions)
+        _keyboard = State(initialValue: KeyboardSession(dictation: dictation, audio: audio, predictions: predictions))
     }
 
     var body: some Scene {
@@ -36,10 +39,12 @@ struct HushApp: App {
                 .environment(parakeet)
                 .environment(keyboard)
                 .environment(audio)
+                .environment(predictions)
                 .environment(inbox)
                 .onOpenURL { inbox.handle($0) }
                 .task {
                     KeyboardSession.clearClosedNotice()
+                    predictions.setEnabled(settings.typing.predictiveText)
                     await parakeet.prepare()
                 }
         }
