@@ -18,6 +18,7 @@
 		20554F8281ADC65D69D59E61 /* MacDictation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C55A812035877DE669EB7F4 /* MacDictation.swift */; };
 		22DBCF887488DB7A30A530B1 /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC729D97FB835A3A653AB07B /* KeychainStore.swift */; };
 		290ACB2DBEF5CCD2D9390A2B /* TypingEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B188942725A7C93F544CABE9 /* TypingEngine.swift */; };
+		2A96C0B4D746615B78622BBF /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CC061444BAC4790BA579F4F2 /* Assets.xcassets */; };
 		2C78EE59FD6E38F38A029B35 /* RecordedAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CF04CE4991C9F008CFFA4A2 /* RecordedAudio.swift */; };
 		2EA6428C65AEA45AB7A3C155 /* KeyboardModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73D1B0CF98F2D62D18B5F7AD /* KeyboardModel.swift */; };
 		2EAEA3EEB55CB0C85FD47745 /* HushKeyboard.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 4847886A8E9936533D54BF4B /* HushKeyboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -172,6 +173,7 @@
 		C309078E7417ADB21F193168 /* PredictionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredictionTests.swift; sourceTree = "<group>"; };
 		C36E4913705B472AA68513F3 /* MicRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicRecorder.swift; sourceTree = "<group>"; };
 		C7BE5511BAC95675465D6F3C /* HistoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryTests.swift; sourceTree = "<group>"; };
+		CC061444BAC4790BA579F4F2 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		D4A6C2C41C0053F5122D0D4B /* TextInserter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextInserter.swift; sourceTree = "<group>"; };
 		D62C0A11E8B504C59D00C249 /* RecordingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingStore.swift; sourceTree = "<group>"; };
 		D7BCCF7CAADB6ED433570FDD /* URLInbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = URLInbox.swift; sourceTree = "<group>"; };
@@ -393,6 +395,7 @@
 		B960EF8B91BD3F1A4911C8D2 /* HushMac */ = {
 			isa = PBXGroup;
 			children = (
+				CC061444BAC4790BA579F4F2 /* Assets.xcassets */,
 				4F9384F3A4033673EF269505 /* Info.plist */,
 				B0C5AC7AD676665E733A6877 /* App */,
 				69B1FC254102B97A878E650D /* Dictation */,
@@ -533,6 +536,7 @@
 			buildConfigurationList = B503D708673A13379C07ADAE /* Build configuration list for PBXNativeTarget "HushMac" */;
 			buildPhases = (
 				627E295C9C184AA59582C856 /* Sources */,
+				8A791DDC30679ECC3F912417 /* Resources */,
 				34ACA372574D49D09E58F03B /* Frameworks */,
 			);
 			buildRules = (
@@ -611,6 +615,14 @@
 			buildActionMask = 2147483647;
 			files = (
 				BD223FBBACCFD3693D78A2AE /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8A791DDC30679ECC3F912417 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2A96C0B4D746615B78622BBF /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
