@@ -24,7 +24,6 @@
 		5A5C87CB70EAB2C1FC1ACCD4 /* KeyboardLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0811899A59D7CF32051F9619 /* KeyboardLayout.swift */; };
 		5D8F83ADE9AEDCD6D64D58E7 /* CleanupService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BC2197E57F1FF94F99CBCB9 /* CleanupService.swift */; };
 		617C7AD9233060D2FDE70172 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B1BB92CB4063F29DF2D0B7 /* RootView.swift */; };
-		62DDEAD00AA124C6C01224BF /* SilentKeepAlive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 770B2AB6C496D0D6D77C5F9A /* SilentKeepAlive.swift */; };
 		64E4B939CF76912781AE7651 /* KeysView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1096A1199B9AE93BFAEEEE59 /* KeysView.swift */; };
 		670FF874F767115974897E69 /* HistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37C2AED1BD2BFB48B7A4AA65 /* HistoryView.swift */; };
 		679E7FB1E5248F080E391BB7 /* HushApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D1B08BB3FA88A4437C63DB5 /* HushApp.swift */; };
@@ -32,6 +31,7 @@
 		71F4A5C04B750DC71731F7E2 /* CleanupServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E6637179A1AC94282DA665B /* CleanupServiceTests.swift */; };
 		849C8CF8518EFA290C51CDF9 /* KeyboardBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E64C675E759B4713F6133A /* KeyboardBridge.swift */; };
 		8947789502DD39365FFFE5BD /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8A7CB3FDE5DDB547DA10CCB /* SettingsView.swift */; };
+		89A4A3597FFC9B86BDC97559 /* BackgroundAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = A91C6D0F926C3389841AD813 /* BackgroundAudio.swift */; };
 		8C84FABD8AD38330F239809E /* WebMic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 867BF36FCF7D69847BEDAAF3 /* WebMic.swift */; };
 		8FA5FFE311EA9B5968855F23 /* SetupGuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D89A391CD459E1E98818922 /* SetupGuideView.swift */; };
 		9155353CA9D085F315ADC735 /* TypingEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60C549CD5792B27EBB75E92D /* TypingEngineTests.swift */; };
@@ -110,7 +110,6 @@
 		706B2A17945B7697BA19E230 /* RecordingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingStore.swift; sourceTree = "<group>"; };
 		717710C9C07EE6497FF987A8 /* KeyboardViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardViewController.swift; sourceTree = "<group>"; };
 		73D1B0CF98F2D62D18B5F7AD /* KeyboardModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardModel.swift; sourceTree = "<group>"; };
-		770B2AB6C496D0D6D77C5F9A /* SilentKeepAlive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilentKeepAlive.swift; sourceTree = "<group>"; };
 		7B63F0578A0094FBAF60B13A /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
 		867BF36FCF7D69847BEDAAF3 /* WebMic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebMic.swift; sourceTree = "<group>"; };
 		88D5F1E34276D7F28423D584 /* HushTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = HushTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -121,6 +120,7 @@
 		9AB8DFF796BBD9EF5E24F5F9 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		9E6637179A1AC94282DA665B /* CleanupServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CleanupServiceTests.swift; sourceTree = "<group>"; };
 		A6632E149609AFFC494E4F28 /* KeyboardSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardSetup.swift; sourceTree = "<group>"; };
+		A91C6D0F926C3389841AD813 /* BackgroundAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundAudio.swift; sourceTree = "<group>"; };
 		AEEDEDD951E6974D2CC07070 /* AudioEncoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioEncoder.swift; sourceTree = "<group>"; };
 		AF0913FB81EB943B069434ED /* KeyboardSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardSession.swift; sourceTree = "<group>"; };
 		B188942725A7C93F544CABE9 /* TypingEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TypingEngine.swift; sourceTree = "<group>"; };
@@ -194,6 +194,7 @@
 			children = (
 				7B63F0578A0094FBAF60B13A /* AppSettings.swift */,
 				AEEDEDD951E6974D2CC07070 /* AudioEncoder.swift */,
+				A91C6D0F926C3389841AD813 /* BackgroundAudio.swift */,
 				6BC2197E57F1FF94F99CBCB9 /* CleanupService.swift */,
 				D30E5D3DD86D99B3A876F7DD /* DictationController.swift */,
 				AF0913FB81EB943B069434ED /* KeyboardSession.swift */,
@@ -203,7 +204,6 @@
 				03D204C1554C74D9FC6DFCFF /* Permissions.swift */,
 				6967308C76EEA0D79062AB9F /* RecordedAudio.swift */,
 				706B2A17945B7697BA19E230 /* RecordingStore.swift */,
-				770B2AB6C496D0D6D77C5F9A /* SilentKeepAlive.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -433,6 +433,7 @@
 			files = (
 				DF52A5827A2AF4EFD456868E /* AppSettings.swift in Sources */,
 				09681E1A05F0DE64713E4866 /* AudioEncoder.swift in Sources */,
+				89A4A3597FFC9B86BDC97559 /* BackgroundAudio.swift in Sources */,
 				5D8F83ADE9AEDCD6D64D58E7 /* CleanupService.swift in Sources */,
 				16D0B529822056E1F4E82D34 /* DictationController.swift in Sources */,
 				1B92AE34E646736A7F397169 /* DictationEntry.swift in Sources */,
@@ -450,7 +451,6 @@
 				617C7AD9233060D2FDE70172 /* RootView.swift in Sources */,
 				8947789502DD39365FFFE5BD /* SettingsView.swift in Sources */,
 				8FA5FFE311EA9B5968855F23 /* SetupGuideView.swift in Sources */,
-				62DDEAD00AA124C6C01224BF /* SilentKeepAlive.swift in Sources */,
 				9AF633909A27D34BDD078D2C /* TypingPreferences.swift in Sources */,
 				F0439D57C1AE8AA1D7D4A724 /* URLInbox.swift in Sources */,
 			);

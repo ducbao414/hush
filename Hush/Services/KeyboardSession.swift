@@ -5,7 +5,7 @@ import UserNotifications
 /// Keeps Hush running in the background so the Hush keyboard can dictate into any app.
 ///
 /// The keyboard records the audio itself (`WebMic`) and asks Hush to transcribe it; Hush only has to
-/// be alive, which it does by playing silence (`SilentKeepAlive`), so no mic is held and there's no
+/// be alive, which it does by playing silence (`BackgroundAudio`), so no mic is held and there's no
 /// orange dot while idle. Starts when Hush opens (if set) or when the keyboard opens `hush://session`,
 /// and lasts until it's turned off, Hush is closed, or iOS stops Hush's audio.
 @MainActor @Observable
@@ -18,7 +18,7 @@ final class KeyboardSession {
     private(set) var lastError: String?
 
     let dictation: DictationController
-    @ObservationIgnored private let keepAlive = SilentKeepAlive()
+    @ObservationIgnored private let audio: BackgroundAudio
     @ObservationIgnored private var transcribeObserver: DarwinObserver?
     @ObservationIgnored private var heartbeatTask: Task<Void, Never>?
     /// True while a recording the keyboard sent is being processed; only those results go back.
@@ -26,8 +26,9 @@ final class KeyboardSession {
     @ObservationIgnored private var lastMessage: (text: String, at: Date)?
     @ObservationIgnored private var terminateObserver: NSObjectProtocol?
 
-    init(dictation: DictationController) {
+    init(dictation: DictationController, audio: BackgroundAudio) {
         self.dictation = dictation
+        self.audio = audio
         Self.current = self
         dictation.onPhaseChange = { [weak self] in self?.publish() }
         dictation.onFinish = { [weak self] outcome in self?.finished(outcome) }
@@ -48,7 +49,7 @@ final class KeyboardSession {
     func start() {
         guard !isActive else { return publish() }
         do {
-            try keepAlive.start()
+            try audio.holdForKeyboard()
         } catch {
             lastError = "Couldn't keep Hush running in the background: \(error.localizedDescription)"
             return
@@ -74,7 +75,7 @@ final class KeyboardSession {
         heartbeatTask?.cancel()
         heartbeatTask = nil
         transcribeObserver = nil
-        keepAlive.stop()
+        audio.releaseForKeyboard()
         publish()
     }
 

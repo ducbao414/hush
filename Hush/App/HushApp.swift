@@ -7,6 +7,7 @@ struct HushApp: App {
     @State private var settings: AppSettings
     @State private var parakeet: ParakeetEngine
     @State private var keyboard: KeyboardSession
+    @State private var audio: BackgroundAudio
     @State private var inbox = URLInbox()
 
     init() {
@@ -23,7 +24,9 @@ struct HushApp: App {
         self.container = container
         _settings = State(initialValue: settings)
         _parakeet = State(initialValue: parakeet)
-        _keyboard = State(initialValue: KeyboardSession(dictation: dictation))
+        let audio = BackgroundAudio()
+        _audio = State(initialValue: audio)
+        _keyboard = State(initialValue: KeyboardSession(dictation: dictation, audio: audio))
     }
 
     var body: some Scene {
@@ -32,6 +35,7 @@ struct HushApp: App {
                 .environment(settings)
                 .environment(parakeet)
                 .environment(keyboard)
+                .environment(audio)
                 .environment(inbox)
                 .onOpenURL { inbox.handle($0) }
                 .task {

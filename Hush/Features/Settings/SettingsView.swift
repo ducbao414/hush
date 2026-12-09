@@ -5,6 +5,7 @@ struct SettingsView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(ParakeetEngine.self) private var parakeet
     @Environment(KeyboardSession.self) private var keyboard
+    @Environment(BackgroundAudio.self) private var audio
     @State private var revealKey = false
     @State private var test: TestState = .idle
     @State private var recordings = RecordingStore.summary()
@@ -59,6 +60,8 @@ struct SettingsView: View {
                 }
 
                 keyboardSection(autoStart: $settings.keyboardAutoStart)
+
+                whiteNoiseSection
 
                 Section {
                     Toggle("Auto-Correction", isOn: $settings.typing.autoCorrection)
@@ -210,6 +213,31 @@ struct SettingsView: View {
     }
 
     // MARK: - Keyboard
+
+    private var whiteNoiseSection: some View {
+        @Bindable var audio = audio
+        return Section {
+            Toggle("Play white noise", isOn: $audio.playsWhiteNoise)
+            if audio.playsWhiteNoise {
+                HStack {
+                    Image(systemName: "speaker.fill").foregroundStyle(.secondary)
+                    Slider(value: $audio.whiteNoiseVolume, in: 0.05...1)
+                    Image(systemName: "speaker.wave.3.fill").foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("White noise volume")
+            }
+            if let error = audio.error {
+                Label(error, systemImage: "exclamationmark.triangle.fill")
+                    .font(.footnote)
+                    .foregroundStyle(.orange)
+            }
+        } header: {
+            Text("White noise")
+        } footer: {
+            Text("Steady white noise masks distracting sounds around you (conversations, traffic, an open office), which helps many people focus while working or studying. It keeps playing in the background, alongside your music, until you turn it off or close Hush.")
+        }
+    }
 
     private func keyboardSection(autoStart: Binding<Bool>) -> some View {
         Section {
