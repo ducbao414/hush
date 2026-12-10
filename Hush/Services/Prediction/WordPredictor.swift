@@ -10,8 +10,9 @@ struct PredictionQuery: Equatable, Sendable {
     /// The word follows a space, so its first token carries a leading space (not at the start of a line).
     var spaceBefore: Bool
 
-    /// How much of the text the model sees; plenty for next-word prediction, and quick to evaluate.
-    static let maxContextCharacters = 600
+    /// How much text is tokenized. The model sees at most `WordPredictor.maxPromptTokens` of it, but
+    /// a longer tail lets the predictor keep its window's start fixed while the text grows.
+    static let maxContextCharacters = 1000
 
     /// Nil when nothing sensible can be predicted (e.g. right after "foo." or inside "a.b").
     static func parse(_ text: String) -> PredictionQuery? {
@@ -80,6 +81,10 @@ actor WordPredictor {
     private static let contextTokens: UInt32 = 256
     /// Leaves room in the context for extending candidate words.
     private static let maxPromptTokens = 192
+    /// When the window fills up it restarts this long, so it can grow again before the next restart.
+    private static let freshPromptTokens = 96
+    /// How many leading tokens identify where the cached window starts in new text.
+    private static let anchorTokens = 8
 
     init(modelURL: URL) throws {
         Self.initializeBackend
@@ -127,10 +132,9 @@ actor WordPredictor {
 
     /// Up to `count` words, most likely first. With a prefix, completions of it (keeping its letters).
     func predict(_ query: PredictionQuery, count: Int = 3) -> [String] {
-        var prompt = tokenize(query.context)
+        var prompt = window(tokenize(query.context))
         if prompt.isEmpty, let bos { prompt = [bos] }
         guard !prompt.isEmpty else { return [] }
-        if prompt.count > Self.maxPromptTokens { prompt = Array(prompt.suffix(Self.maxPromptTokens)) }
         guard let logits = evaluate(prompt) else { return [] }
 
         let lead = query.spaceBefore ? " " : ""
@@ -216,6 +220,26 @@ actor WordPredictor {
             bestScore = logits[index]
         }
         return best
+    }
+
+    // MARK: - Window
+
+    /// The part of the text the model sees. Cached work is reused only while the prompt starts the same,
+    /// and the incoming text's start slides once it's long, so a plain "last N tokens" would re-evaluate
+    /// the whole prompt on every keystroke. Instead the window keeps its start (found again by its first
+    /// tokens) until it's full, then restarts shorter: one full evaluation every ~100 tokens typed.
+    private func window(_ tokens: [llama_token]) -> [llama_token] {
+        if cached.count >= Self.anchorTokens,
+           let start = Self.firstIndex(of: cached.prefix(Self.anchorTokens), in: tokens),
+           tokens.count - start <= Self.maxPromptTokens {
+            return Array(tokens[start...])
+        }
+        return tokens.count <= Self.maxPromptTokens ? tokens : Array(tokens.suffix(Self.freshPromptTokens))
+    }
+
+    private static func firstIndex(of needle: ArraySlice<llama_token>, in tokens: [llama_token]) -> Int? {
+        guard tokens.count >= needle.count else { return nil }
+        return (0...(tokens.count - needle.count)).first { tokens[$0..<($0 + needle.count)].elementsEqual(needle) }
     }
 
     // MARK: - llama.cpp
