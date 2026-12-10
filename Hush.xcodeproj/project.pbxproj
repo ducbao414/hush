@@ -118,6 +118,7 @@
 
 /* Begin PBXFileReference section */
 		0811899A59D7CF32051F9619 /* KeyboardLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardLayout.swift; sourceTree = "<group>"; };
+		0AE3BEAC31E4B6CD38653DF0 /* HushMac.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HushMac.entitlements; sourceTree = "<group>"; };
 		1096A1199B9AE93BFAEEEE59 /* KeysView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeysView.swift; sourceTree = "<group>"; };
 		14E64C675E759B4713F6133A /* KeyboardBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardBridge.swift; sourceTree = "<group>"; };
 		18DF4594C7A18174F76068FA /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -396,6 +397,7 @@
 			isa = PBXGroup;
 			children = (
 				CC061444BAC4790BA579F4F2 /* Assets.xcassets */,
+				0AE3BEAC31E4B6CD38653DF0 /* HushMac.entitlements */,
 				4F9384F3A4033673EF269505 /* Info.plist */,
 				B0C5AC7AD676665E733A6877 /* App */,
 				69B1FC254102B97A878E650D /* Dictation */,
@@ -971,8 +973,9 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = HushMac/HushMac.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
-				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = HushMac/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Hush;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1022,8 +1025,9 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = HushMac/HushMac.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
-				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = HushMac/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Hush;
 				LD_RUNPATH_SEARCH_PATHS = (
