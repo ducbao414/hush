@@ -166,8 +166,11 @@ import Testing
     }
 
     @Test func notificationsAreDistinct() {
-        let names: Set = [KeyboardBridge.transcribeNotification, KeyboardBridge.stateNotification, KeyboardBridge.fullAccessNotification]
-        #expect(names.count == 3)
+        let names: Set = [
+            KeyboardBridge.transcribeNotification, KeyboardBridge.stateNotification,
+            KeyboardBridge.predictionRequestNotification, KeyboardBridge.predictionResultNotification,
+        ]
+        #expect(names.count == 4)
     }
 
     @Test func loadsKeyboardRecordingAs16kMono() throws {
@@ -178,12 +181,5 @@ import Testing
         let audio = try AudioFileLoader.load(url)
         #expect(abs(audio.duration - 3) < 0.2)
         #expect(!audio.isEffectivelyEmpty)
-    }
-
-    @Test func fullAccessFlag() {
-        let defaults = scratchDefaults()
-        #expect(!KeyboardBridge.keyboardSeenWithFullAccess(in: defaults))
-        KeyboardBridge.markKeyboardSeenWithFullAccess(in: defaults)
-        #expect(KeyboardBridge.keyboardSeenWithFullAccess(in: defaults))
     }
 }

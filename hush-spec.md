@@ -47,13 +47,14 @@ Parakeet runs ~65x real time on an iPhone 16e (5.4 s clip in 0.08 s). Gemini lat
 Hush is used through its keyboard (see Phase 2). The app has no dictation screen of its own: it transcribes what the keyboard records, in the background, and is where setup, history and settings live. (Phase 1 originally had an in-app record screen, auto-copy to clipboard, an App Intent / Control Center control / `hush://start` launcher; all were removed in Dec 2026 once the keyboard became the way to dictate.)
 
 ### First-run setup guide
-Full-screen, one step at a time, each step ticking itself off on return from Settings. The current step is saved (`@AppStorage`), because changing Full Access in Settings makes iOS restart Hush; steps already done are skipped (e.g. the microphone step when access was granted earlier). On the keyboard step, the Full Access test field is focused automatically so the keyboard is one 🌐 tap away:
+Full-screen, one step at a time, each step ticking itself off on return from Settings. The current step is saved (`@AppStorage`), because changing Full Access in Settings makes iOS restart Hush; steps already done are skipped (e.g. the microphone step when access was granted earlier):
 1. **Welcome**: what Hush does; the orange dot is expected while the keyboard is on.
-2. **Microphone**: request access, then notifications (used only for the "keyboard paused" notice); if denied, link to Settings. No session is started here.
-3. **Add the keyboard**: "Open Settings" goes to Hush's page in Settings, which has Keyboards › Hush and Allow Full Access. "Keyboard added" is detected from the active input modes; "Full Access" can't be read by the app: the keyboard sets a flag in the App Group and posts a Darwin notification when it runs with Full Access, and the step shows a field to switch to the Hush keyboard in, which ticks it off live. (Gemini is not a setup step: cleanup is off by default, since Parakeet alone is accurate enough; it's set up in Settings.)
-4. **Try it**: a text field to test the keyboard in place.
+2. **Microphone**: request access; if denied, link to Settings. No session is started here.
+3. **Notifications**: its own step, explaining the one notification Hush sends (the "keyboard paused" notice when Hush is closed); "Allow notifications" or "Not now". Skipped once the user has answered the prompt.
+4. **Add the keyboard**: "Open Settings" goes to Hush's page in Settings, which has Keyboards › Hush and Allow Full Access. "Keyboard added" is detected from the active input modes. Full Access is explained but not checked: iOS doesn't tell the app, only the keyboard, which shows a lock while it's off. (Gemini is not a setup step: cleanup is off by default, since Parakeet alone is accurate enough; it's set up in Settings.)
+5. Then Home, which has the **Try it** field and the speech model's progress. (No Try it step in the guide: right after setup the model is often still downloading or loading, so a test there could fail.)
 
-Skippable; reopenable from Settings › Keyboard › Show setup guide, or by the keyboard (`hush://setup`) when it lacks Full Access. The speech model downloads in the background meanwhile, with progress shown.
+Skippable; reopenable from Settings › Keyboard › Show setup guide (or `hush://setup`). The speech model downloads in the background meanwhile, with progress shown.
 
 ### Home
 - "Finish setting up" checklist while anything is missing.
@@ -155,7 +156,7 @@ Goal: dictate directly into any app's text field, Wispr Flow style: tap the mic 
 
 1. **Targets.** A Custom Keyboard extension (`HushKeyboard`) with `RequestsOpenAccess = true`, `NSMicrophoneUsageDescription`, and the App Group `group.com.baonguyen.hush`, shared with the app. The app has `UIBackgroundModes: audio` (for the silent keep-alive).
 2. **Keyboard UI.** A full English QWERTY keyboard with a top bar. The top bar shows suggestions while typing, otherwise a short notice (errors, "Didn't catch anything", processing details) or **Undo dictation**, plus the round **mic** on the right. Dictation states, in priority order:
-   - **No Full Access**: the keys still type; the mic shows a lock and opens `hush://setup`.
+   - **No Full Access**: the keys still type; the mic shows a lock, and the top bar (when it has no spelling suggestions, or after tapping the lock) says where to turn on Full Access. The lock can't open Hush or Settings: iOS doesn't let a keyboard open apps without Full Access.
    - **No session** (heartbeat stale): the mic opens `hush://session`; Hush starts a session, and when the user taps ◀ the keyboard starts listening by itself.
    - **Not ready** (model downloading/loading/failed): the mic is dimmed; tapping it shows the reason.
    - **Ready**: tapping the mic starts dictating.
@@ -223,7 +224,7 @@ Hush/             The iPhone app
   Services/
     KeyboardSession.swift     (background session, transcribe requests, state to the keyboard, closed notice)
     BackgroundAudio.swift     (keeps Hush alive with silence; white noise)
-    KeyboardSetup.swift       (keyboard added / Full Access checks)
+    KeyboardSetup.swift       (keyboard added check)
     Prediction/               PredictionService (model download, keyboard requests), WordPredictor (llama.cpp)
 Shared/           KeyboardBridge.swift (app ↔ keyboard contract)
 HushKeyboard/     KeyboardViewController, KeyboardModel (dictation), KeyboardView (top bar, dictation panel), WebMic (recording)
@@ -240,7 +241,7 @@ HushMacTests/     Mac tests (double-tap detection)
 ## Acceptance checklist (app)
 
 - [ ] Fresh install → setup guide; speech model downloads with visible progress
-- [ ] Each setup step ticks itself off after returning from Settings; Try it inserts text
+- [ ] Each setup step ticks itself off after returning from Settings; the guide ends on Home
 - [ ] Leaving the app mid-download → download resumes on return
 - [ ] With cleanup on, Gemini fixes Parakeet's slips from context (and from the audio when "Let Gemini hear the audio" is on)
 - [ ] Works with Apple Intelligence turned off

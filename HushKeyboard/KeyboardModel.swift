@@ -62,7 +62,6 @@ final class KeyboardModel {
     func activate() {
         refreshTraits()
         if hasFullAccess {
-            KeyboardBridge.markKeyboardSeenWithFullAccess()
             // A fresh web view each time the keyboard appears (a kept one can come back with a dead mic),
             // loaded early since starting its process takes a moment.
             if let view = controller?.view { mic.prepare(in: view) }
@@ -195,7 +194,8 @@ final class KeyboardModel {
         localMessage = nil
         switch display {
         case .needsFullAccess:
-            open(KeyboardBridge.setupURL)
+            // Without Full Access iOS doesn't let the keyboard open apps, so say where the switch is.
+            localMessage = ("Go to Settings › Apps › Hush › Keyboards and turn on Allow Full Access.", .now)
         case .noSession:
             // Hush must be running to transcribe; open it, and start listening once it's up.
             pending = (.wake, .now)

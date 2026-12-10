@@ -142,6 +142,11 @@ final class KeyboardSession {
         _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
     }
 
+    /// The user has answered the notification prompt, so iOS won't show it again.
+    static func notificationPermissionDecided() async -> Bool {
+        await UNUserNotificationCenter.current().notificationSettings().authorizationStatus != .notDetermined
+    }
+
     /// Called during termination: iOS delivers it a moment later, after Hush is gone. Tapping it opens
     /// Hush, which starts a new session.
     private static func scheduleClosedNotice() {

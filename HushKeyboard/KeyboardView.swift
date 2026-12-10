@@ -68,6 +68,15 @@ private struct TopBar: View {
                     .buttonStyle(.plain)
                 } else if !engine.suggestions.isEmpty {
                     SuggestionStrip(engine: engine)
+                } else if model.display == .needsFullAccess {
+                    // Spelling suggestions still win while typing; between words, say why the mic is locked.
+                    Text("To dictate, turn on **Allow Full Access** in Settings › Apps › Hush › Keyboards.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
+                        .padding(.horizontal, 8)
                 } else {
                     Color.clear
                 }

@@ -78,12 +78,6 @@ struct HomeView: View {
                 if phase == .active { setup = .current() }
             }
             .onAppear { setup = .current() }
-            .task {
-                // The keyboard checks in when it runs with Full Access (e.g. in the Try it field below).
-                for await _ in DarwinObserver.notifications(KeyboardBridge.fullAccessNotification) {
-                    setup = .current()
-                }
-            }
         }
     }
 
@@ -115,27 +109,25 @@ struct HomeView: View {
     }
 }
 
-/// The setup steps the app can check.
+/// The setup steps the app can check. (Not Full Access: iOS tells only the keyboard itself, so the
+/// guide just explains it, and the keyboard shows a lock while it's off.)
 struct SetupStatus: Equatable {
     var microphone: Bool
     var keyboardAdded: Bool
-    var fullAccess: Bool
 
     @MainActor static func current() -> SetupStatus {
         SetupStatus(
             microphone: Permissions.microphoneGranted,
-            keyboardAdded: KeyboardSetup.isKeyboardAdded,
-            fullAccess: KeyboardSetup.hasFullAccess
+            keyboardAdded: KeyboardSetup.isKeyboardAdded
         )
     }
 
-    var isComplete: Bool { microphone && keyboardAdded && fullAccess }
+    var isComplete: Bool { microphone && keyboardAdded }
 
     var missing: [String] {
         var items: [String] = []
         if !microphone { items.append("Allow microphone access") }
         if !keyboardAdded { items.append("Add the Hush keyboard") }
-        if !fullAccess { items.append(keyboardAdded ? "Allow Full Access, then use the keyboard once" : "Allow Full Access") }
         return items
     }
 }

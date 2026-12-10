@@ -1,6 +1,8 @@
 import SwiftUI
 
-/// First-run guide: microphone → add the keyboard + Full Access → try it. (Gemini cleanup is opt-in in Settings.)
+/// First-run guide: microphone → notifications → add the keyboard + Full Access, then Home (which has a Try it field and the
+/// speech model's progress; a test here could fail just because the model is still downloading or loading).
+/// Gemini cleanup is opt-in in Settings.
 /// Each step ticks itself off when the user comes back from Settings. The current step is saved,
 /// because changing Full Access (or other permissions) in Settings makes iOS restart Hush.
 struct SetupGuideView: View {
@@ -9,14 +11,13 @@ struct SetupGuideView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
 
-    enum Step: Int, CaseIterable { case welcome, microphone, keyboard, tryIt }
+    enum Step: Int, CaseIterable { case welcome, microphone, notifications, keyboard }
 
     @AppStorage("setupGuideStep") private var step: Step = .welcome
-    @FocusState private var checkFieldFocused: Bool
     @State private var status = SetupStatus.current()
     @State private var micDenied = Permissions.microphoneDenied
-    @State private var tryText = ""
-    @State private var checkText = ""
+    /// The user has answered the notification prompt (either way), so it can't be shown again.
+    @State private var notificationsDecided = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -46,44 +47,34 @@ struct SetupGuideView: View {
             if phase == .active { refresh() }
         }
         .onAppear(perform: refresh)
-        .onChange(of: step) { focusCheckFieldIfNeeded() }
-        .task {
-            // The keyboard checks in as soon as it runs with Full Access; tick the step off right away.
-            for await _ in DarwinObserver.notifications(KeyboardBridge.fullAccessNotification) { refresh() }
-        }
         .interactiveDismissDisabled()
     }
 
     private func refresh() {
         status = .current()
         micDenied = Permissions.microphoneDenied
-        // Nothing left to do on the microphone step (e.g. allowed earlier): move on.
-        if step == .microphone, status.microphone {
-            Task { await KeyboardSession.requestNotificationPermission() } // asks only once
-            step = nextStep(after: .microphone)
+        Task {
+            notificationsDecided = await KeyboardSession.notificationPermissionDecided()
+            // Nothing left to do on this step (e.g. allowed earlier): move on.
+            if step == .microphone, status.microphone { advance(after: .microphone) }
+            if step == .notifications, notificationsDecided { advance(after: .notifications) }
         }
-        focusCheckFieldIfNeeded()
     }
 
-    /// The first step after `step` that still has something to do.
-    private func nextStep(after step: Step) -> Step {
+    /// Goes to the first step after `step` that still has something to do, or finishes.
+    private func advance(after step: Step) {
+        if let next = nextStep(after: step) { self.step = next } else { finish() }
+    }
+
+    private func nextStep(after step: Step) -> Step? {
         Step.allCases.first { candidate in
             guard candidate.rawValue > step.rawValue else { return false }
             switch candidate {
             case .welcome: return false
             case .microphone: return !status.microphone
-            case .keyboard: return !(status.keyboardAdded && status.fullAccess)
-            case .tryIt: return true
+            case .notifications: return !notificationsDecided
+            case .keyboard: return !status.keyboardAdded
             }
-        } ?? .tryIt
-    }
-
-    /// Bring the keyboard up on the Full Access check so it's one 🌐 tap away.
-    private func focusCheckFieldIfNeeded() {
-        guard step == .keyboard, status.keyboardAdded, !status.fullAccess else { return }
-        Task {
-            try? await Task.sleep(for: .milliseconds(400)) // let the view settle after returning from Settings
-            checkFieldFocused = true
         }
     }
 
@@ -100,7 +91,7 @@ struct SetupGuideView: View {
 
         case .microphone:
             StepHeader(icon: "mic.fill", title: "Allow the microphone")
-            Text("The Hush keyboard records only while you dictate. Hush will also ask to send a notification, used only to tell you when the keyboard can't dictate because Hush was closed.")
+            Text("The Hush keyboard records only while you dictate.")
                 .foregroundStyle(.secondary)
             if status.microphone {
                 Done(text: "Microphone allowed")
@@ -108,6 +99,13 @@ struct SetupGuideView: View {
                 Label("Microphone access is off. Turn on **Microphone** for Hush in Settings.", systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(.orange)
             }
+
+        case .notifications:
+            StepHeader(icon: "bell.badge.fill", title: "Get a heads-up")
+            Text("The keyboard needs Hush running in the background to dictate. If Hush gets closed, a notification tells you, and tapping it turns dictation back on.")
+                .foregroundStyle(.secondary)
+            Text("That's the only notification Hush sends.")
+                .foregroundStyle(.secondary)
 
         case .keyboard:
             StepHeader(icon: "keyboard", title: "Add the Hush keyboard")
@@ -117,38 +115,15 @@ struct SetupGuideView: View {
                 Numbered(3, "Turn on **Allow Full Access**. Hush's keyboard needs it to talk to the app; it doesn't send what you type anywhere.")
                 Numbered(4, "Come back here. iOS restarts Hush when Full Access changes, so it may close or reopen; that's normal, and the guide picks up where you left off.")
             }
-            VStack(alignment: .leading, spacing: 8) {
-                Check(done: status.keyboardAdded, text: "Hush keyboard added")
-                Check(done: status.fullAccess, text: "Full Access allowed")
-            }
-            .padding(.top, 4)
-            if status.keyboardAdded, !status.fullAccess {
-                // iOS doesn't tell apps whether Full Access is on; only the keyboard knows. Showing it once confirms it.
-                Text("iOS only tells the keyboard itself about Full Access. To confirm it, tap the field below and switch to the Hush keyboard with 🌐.")
+            Check(done: status.keyboardAdded, text: "Hush keyboard added")
+                .padding(.top, 4)
+            // iOS doesn't tell apps whether Full Access is on (only the keyboard knows), so it isn't a check.
+            Text("If the Hush keyboard shows a lock instead of the mic, Full Access is still off.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            if status.keyboardAdded {
+                Text("That's it. Tap **Done**, then try the keyboard in the **Try it** field on the Home tab once the speech model is ready.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                TextField("Tap here, then switch to Hush with 🌐", text: $checkText)
-                    .focused($checkFieldFocused)
-                    .padding(12)
-                    .background(.quaternary, in: .rect(cornerRadius: 10))
-                Text("If the keyboard shows a lock, Full Access is still off.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-        case .tryIt:
-            StepHeader(icon: "text.cursor", title: "Try it")
-            VStack(alignment: .leading, spacing: 10) {
-                Numbered(1, "Tap the field below.")
-                Numbered(2, "Switch to the Hush keyboard with 🌐 (hold it to pick from the list).")
-                Numbered(3, "Tap the mic, say something, tap **Done**. (Here in Hush the mic turns on without leaving.)")
-            }
-            TextField("Your dictation appears here", text: $tryText, axis: .vertical)
-                .lineLimit(3...6)
-                .padding(12)
-                .background(.quaternary, in: .rect(cornerRadius: 10))
-            if !tryText.trimmingCharacters(in: .whitespaces).isEmpty, status.fullAccess {
-                Done(text: "It works. Use the Hush keyboard in any app.")
             }
         }
     }
@@ -159,37 +134,45 @@ struct SetupGuideView: View {
     private var primaryButton: some View {
         switch step {
         case .welcome:
-            bigButton("Get started") { step = nextStep(after: .welcome) }
+            bigButton("Get started") { advance(after: .welcome) }
         case .microphone:
             if status.microphone {
-                bigButton("Continue") { step = nextStep(after: .microphone) }
+                bigButton("Continue") { advance(after: .microphone) }
             } else if micDenied {
                 bigButton("Open Settings") { openURL(KeyboardSetup.settingsURL) }
             } else {
                 bigButton("Allow microphone") {
                     Task {
                         _ = await Permissions.requestMicrophone()
-                        refresh() // moves on (and asks for notifications) once allowed
+                        refresh() // moves on once allowed
                     }
+                }
+            }
+        case .notifications:
+            bigButton("Allow notifications") {
+                Task {
+                    await KeyboardSession.requestNotificationPermission()
+                    notificationsDecided = await KeyboardSession.notificationPermissionDecided()
+                    advance(after: .notifications)
                 }
             }
         case .keyboard:
             if status.keyboardAdded {
-                bigButton("Continue") { step = .tryIt }
+                bigButton("Done") { finish() }
             } else {
                 bigButton("Open Settings") { openURL(KeyboardSetup.settingsURL) }
             }
-        case .tryIt:
-            bigButton("Done") { finish() }
         }
     }
 
     private var secondaryButton: AnyView? {
         switch step {
         case .keyboard where !status.keyboardAdded:
-            AnyView(Button("I'll do this later") { step = .tryIt })
-        case .keyboard where !status.fullAccess:
+            AnyView(Button("I'll do this later") { finish() })
+        case .keyboard:
             AnyView(Button("Open Settings again") { openURL(KeyboardSetup.settingsURL) })
+        case .notifications:
+            AnyView(Button("Not now") { advance(after: .notifications) })
         case .welcome:
             AnyView(Button("Skip setup") { finish() }.foregroundStyle(.secondary))
         default:

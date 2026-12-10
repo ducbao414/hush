@@ -11,9 +11,6 @@ enum KeyboardSetup {
         }
     }
 
-    /// The keyboard writes this flag when it runs with Full Access (it can't otherwise).
-    static var hasFullAccess: Bool { KeyboardBridge.keyboardSeenWithFullAccess() }
-
     /// Hush's page in the Settings app, which lists Keyboards › Hush and Allow Full Access.
     static let settingsURL = URL(string: UIApplication.openSettingsURLString)!
 }

@@ -18,8 +18,6 @@ enum KeyboardBridge {
     static let predictionResultNotification = "com.baonguyen.hush.app.predictions"
     /// App → keyboard: state or result changed.
     static let stateNotification = "com.baonguyen.hush.app.state"
-    /// Keyboard → app: the keyboard just ran with Full Access (so the setup checklist can tick it off live).
-    static let fullAccessNotification = "com.baonguyen.hush.keyboard.fullAccess"
     /// Opened by the keyboard when Hush isn't running a session: starts one (the keyboard then records).
     static let sessionURL = URL(string: "hush://session")!
     /// Opened by the keyboard when setup is incomplete (e.g. no Full Access).
@@ -85,7 +83,6 @@ enum KeyboardBridge {
         static let predictionRequest = "keyboard.predictionRequest"
         static let predictionResult = "keyboard.predictionResult"
         static let predictiveText = "typing.predictiveText"
-        static let keyboardSeenWithFullAccess = "keyboard.seenWithFullAccess"
         static let autoCorrection = "typing.autoCorrection"
         static let autoCapitalization = "typing.autoCapitalization"
         static let periodShortcut = "typing.periodShortcut"
@@ -126,16 +123,6 @@ enum KeyboardBridge {
         defaults?.set(try? JSONEncoder().encode(result), forKey: Keys.predictionResult)
     }
 
-    /// The keyboard records that it has run with Full Access (it can only write here if it has it),
-    /// so the app's setup guide can tick that step off.
-    static func markKeyboardSeenWithFullAccess(in defaults: UserDefaults? = defaults) {
-        defaults?.set(true, forKey: Keys.keyboardSeenWithFullAccess)
-        post(fullAccessNotification)
-    }
-
-    static func keyboardSeenWithFullAccess(in defaults: UserDefaults? = defaults) -> Bool {
-        defaults?.bool(forKey: Keys.keyboardSeenWithFullAccess) ?? false
-    }
 
     /// Where the keyboard leaves its latest recording for the app.
     static var captureURL: URL? {
