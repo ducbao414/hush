@@ -2,6 +2,20 @@
 
 Personal iOS dictation **keyboard**. The keyboard records; the Hush app is its companion: it transcribes in the background, and holds setup, recent dictations (history, optional) and settings. See `hush-spec.md`.
 
+<p align="center">
+  <img src="AppStore/screenshots/iphone-6.9/01.png" width="19%" alt="Speak. Hush types.">
+  <img src="AppStore/screenshots/iphone-6.9/02.png" width="19%" alt="Private by default">
+  <img src="AppStore/screenshots/iphone-6.9/03.png" width="19%" alt="A full keyboard, too">
+  <img src="AppStore/screenshots/iphone-6.9/04.png" width="19%" alt="Optional AI polish">
+  <img src="AppStore/screenshots/iphone-6.9/05.png" width="19%" alt="Free. Really.">
+</p>
+<p align="center">
+  <img src="AppStore/screenshots/mac/01.png" width="49%" alt="Hush for Mac: double-tap ⌥ and speak">
+  <img src="AppStore/screenshots/mac/02.png" width="49%" alt="Hush for Mac: works in every app">
+</p>
+
+More (iPad, the rest of the Mac set) in [`AppStore/screenshots/`](AppStore/screenshots/).
+
 ## Pipeline
 1. **Record** in the keyboard, through a hidden web view (`WebMic`, AAC in MP4), handed to the app through the App Group (no live transcript).
 2. **On-device draft** with **Parakeet TDT v3** via [FluidAudio](https://github.com/FluidInference/FluidAudio) (~0.5 GB model, downloaded on first launch; ~65x real time on an iPhone 16e). Recording is disabled until the model is loaded. (Gemini alone without a draft was tested as a fallback and rejected: it duplicated a whole passage, 6 of 6 runs.)
