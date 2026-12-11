@@ -2,9 +2,9 @@
 
 - `metadata.md`: names, subtitles, promotional text, keywords, descriptions, category, privacy label, screenshot slots.
 - `review-notes.md`: App Review notes for both apps (microphone, Full Access, background audio, Accessibility).
-- `screenshots/`: rendered screenshots, and `src/` + `render.sh` to re-render them (`./screenshots/render.sh`, needs Google Chrome).
+- `screenshots/`: rendered screenshots, and `src/` + `render.sh` to re-render them (`./screenshots/render.sh`, needs Google Chrome; iPhone, iPad 13" and Mac).
 
-The screenshots are drawn in HTML/CSS (not captured from the app), at the real UI's layout and wording. Edit `src/iphone.html` or `src/mac.html`, open it in a browser with `?shot=1` through `?shot=5` to preview, then re-render.
+The screenshots are drawn in HTML/CSS (not captured from the app), at the real UI's layout and wording. Edit `src/iphone.html`, `src/ipad.html` or `src/mac.html`, open it in a browser with `?shot=1` through `?shot=5` to preview, then re-render.
 
 ## Before submitting
 

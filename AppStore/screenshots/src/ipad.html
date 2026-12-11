@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hush iPad screenshots</title>
+<!--
+  App Store screenshots for the iPad (13"). One page, five shots: ?shot=1…5, same story as iphone.html.
+  The design canvas is 1032×1376 CSS px (the 13" iPad's points); render.sh renders it at 2× (2064×2752).
+  The iPad screens are drawn at real iPad points (1032×1376) and scaled into the frame.
+-->
+<style>
+  :root {
+    --accent: #5F61F2;
+    --kb-bg: #d1d3d9;
+    --key: #ffffff;
+    --key-dark: #abb0ba;
+    --sf: -apple-system, "SF Pro Text", "SF Pro Display", "Helvetica Neue", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: #2a2070; }
+  html, body { width: 1032px; height: 1376px; overflow: hidden; }
+  body {
+    font-family: var(--sf);
+    -webkit-font-smoothing: antialiased;
+    background: radial-gradient(120% 80% at 0% 0%, #7a6cff 0%, #5a4fe0 35%, #3b2f9e 70%, #2a2070 100%);
+    color: white;
+    position: relative;
+  }
+  .shot { display: none; position: absolute; inset: 0; }
+  .shot.on { display: block; }
+
+  /* Headline */
+  .head { position: absolute; top: 64px; left: 0; right: 0; text-align: center; padding: 0 60px; }
+  .head h1 { font-family: -apple-system, "SF Pro Display", sans-serif; font-size: 68px; line-height: 1.04; font-weight: 800; letter-spacing: -1.4px; }
+  .head p { margin-top: 18px; font-size: 26px; line-height: 1.35; font-weight: 500; color: rgba(255,255,255,0.82); }
+
+  /* iPad: screen 765×1020 = 1032×1376 pt × 0.74128 */
+  .ipad {
+    position: absolute; left: 50%; top: 300px; transform: translateX(-50%);
+    width: 801px; height: 1056px; border-radius: 44px; background: #0d0b1a;
+    padding: 18px; box-shadow: 0 40px 90px rgba(10,5,40,0.55), 0 0 0 2px rgba(255,255,255,0.12) inset;
+  }
+  .screen { width: 765px; height: 1020px; border-radius: 26px; overflow: hidden; position: relative; background: white; }
+  .pts { width: 1032px; height: 1376px; transform: scale(0.74128); transform-origin: 0 0; position: absolute; top: 0; left: 0; color: #000; background: #fff; }
+  .status { position: absolute; top: 0; left: 0; right: 0; height: 32px; display: flex; justify-content: space-between; align-items: center; padding: 4px 26px 0 28px; font-weight: 600; font-size: 15px; z-index: 4; }
+  .status .icons { display: flex; gap: 7px; align-items: center; }
+  .batt { width: 26px; height: 12px; border: 1.5px solid currentColor; border-radius: 4px; padding: 1.5px; opacity: 0.9; }
+  .batt b { display: block; height: 100%; width: 80%; background: currentColor; border-radius: 1.5px; }
+
+  /* Keyboard: full width, as on iPad */
+  .kb { position: absolute; left: 0; right: 0; bottom: 0; background: var(--kb-bg); padding-bottom: 22px; z-index: 6; }
+  .assist { height: 44px; display: flex; align-items: center; gap: 26px; padding: 0 22px; }
+  .topbar { height: 50px; display: flex; align-items: center; padding: 0 10px 0 12px; gap: 8px; }
+  .sugg { flex: 1; display: flex; height: 100%; align-items: center; }
+  .sugg span { flex: 1; text-align: center; font-size: 18px; color: #111; }
+  .sugg .sep { flex: 0 0 1px; height: 24px; background: rgba(0,0,0,0.16); }
+  .mic { width: 42px; height: 42px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; flex: 0 0 42px; }
+  .rows { padding: 4px 6px 0; }
+  .row { display: flex; gap: 8px; margin-bottom: 8px; }
+  .k { height: 52px; flex: 1 1 0; background: var(--key); border-radius: 7px; box-shadow: 0 1px 0 rgba(0,0,0,0.3); display: grid; place-items: center; font-size: 24px; color: #000; }
+  .k.d { background: var(--key-dark); font-size: 18px; }
+  .row.r2 { padding: 0 calc((100% - 72px) / 20 + 4px); }
+  .k.side { flex: 1.45 1 0; }
+  .k.num { flex: 1.25 1 0; }
+  .k.space { flex: 5.6 1 0; font-size: 18px; background: var(--key); }
+  .k.ret { flex: 2.3 1 0; }
+  .home { position: absolute; bottom: 7px; left: 50%; transform: translateX(-50%); width: 320px; height: 5px; border-radius: 3px; background: #000; }
+
+  /* Dictation panel (replaces the keys) */
+  .panel { height: 244px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; position: relative; }
+  .panel .msg { font-size: 16px; color: #6b6b72; }
+  .done { width: 220px; height: 96px; border-radius: 48px; background: #ff3b30; color: white; font-size: 24px; font-weight: 600; display: grid; place-items: center; box-shadow: 0 3px 12px rgba(255,59,48,0.35); }
+  .cancel { position: absolute; left: 40px; top: 50%; margin-top: 12px; width: 54px; height: 54px; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 1px 0 rgba(0,0,0,0.2); }
+
+  /* Notes */
+  .nav { position: absolute; top: 34px; left: 0; right: 0; height: 50px; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; color: #e0a800; font-size: 19px; }
+  .caret { display: inline-block; width: 2px; height: 26px; background: #e0a800; vertical-align: -5px; margin-left: 1px; }
+  .note { position: absolute; top: 104px; left: 64px; right: 64px; font-size: 22px; line-height: 1.5; color: #111; }
+  .note h2 { font-size: 36px; font-weight: 700; margin-bottom: 14px; }
+  .note .date { color: #8a8a8e; font-size: 15px; text-align: center; margin-bottom: 14px; }
+  .fresh { background: rgba(95,97,242,0.14); border-radius: 4px; }
+
+  /* Messages: sidebar + conversation */
+  .sidebar { position: absolute; top: 0; left: 0; bottom: 0; width: 340px; background: #fff; border-right: 1px solid #e3e3e6; padding-top: 34px; }
+  .sidebar h3 { font-size: 32px; font-weight: 700; padding: 18px 20px 14px; }
+  .search { margin: 0 16px 10px; height: 38px; border-radius: 10px; background: #eeeef0; color: #8a8a8e; font-size: 17px; display: flex; align-items: center; padding: 0 12px; }
+  .conv { display: flex; gap: 12px; padding: 11px 16px; align-items: center; }
+  .conv.sel { background: #0b84fe; color: white; border-radius: 12px; margin: 0 8px; padding: 11px 8px; }
+  .conv .av { width: 48px; height: 48px; border-radius: 50%; background: linear-gradient(#a5b1c2,#7d8a9e); color: white; font-weight: 600; font-size: 20px; display: grid; place-items: center; flex: 0 0 48px; }
+  .conv b { font-size: 17px; display: block; }
+  .conv small { font-size: 15px; color: #8a8a8e; display: block; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
+  .conv.sel small { color: rgba(255,255,255,0.85); }
+  .chat { position: absolute; top: 0; left: 341px; right: 0; bottom: 0; }
+  .msghead { position: absolute; top: 32px; left: 0; right: 0; height: 96px; background: rgba(247,247,247,0.95); border-bottom: 1px solid #e3e3e6; text-align: center; padding-top: 8px; }
+  .avatar { width: 54px; height: 54px; border-radius: 50%; margin: 0 auto 4px; background: linear-gradient(#a5b1c2,#7d8a9e); color: white; font-size: 24px; font-weight: 600; display: grid; place-items: center; }
+  .msghead .name { font-size: 13px; color: #111; }
+  .thread { position: absolute; top: 150px; left: 20px; right: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 19px; line-height: 1.3; }
+  .b { max-width: 62%; padding: 9px 15px; border-radius: 20px; }
+  .b.in { background: #e9e9eb; color: #000; align-self: flex-start; }
+  .b.out { background: #0b84fe; color: white; align-self: flex-end; }
+  .ts { text-align: center; font-size: 13px; color: #8a8a8e; margin: 4px 0; }
+  .compose { position: absolute; left: 16px; right: 16px; display: flex; align-items: flex-end; gap: 10px; }
+  .plus { width: 38px; height: 38px; border-radius: 50%; background: #e9e9eb; display: grid; place-items: center; color: #6b6b72; font-size: 26px; flex: 0 0 38px; }
+  .field { flex: 1; border: 1px solid #c7c7cc; border-radius: 20px; padding: 9px 16px; font-size: 19px; line-height: 1.3; color: #000; background: #fff; }
+  .undo { display: inline-flex; align-items: center; gap: 7px; background: #fff; border-radius: 20px; padding: 8px 16px; font-size: 17px; margin: 0 auto; }
+
+  /* Mail: inbox behind a compose sheet */
+  .inbox { position: absolute; inset: 0; background: #f2f2f7; }
+  .inbox .sidebar { background: #f7f7f9; }
+  .dim { position: absolute; inset: 0; background: rgba(0,0,0,0.28); }
+  .sheet { position: absolute; top: 60px; left: 136px; right: 136px; bottom: 0; background: white; border-radius: 14px 14px 0 0; box-shadow: 0 10px 40px rgba(0,0,0,0.25); }
+  .mailbar { display: flex; justify-content: space-between; align-items: center; padding: 18px 22px; font-size: 19px; }
+  .send { width: 36px; height: 36px; border-radius: 50%; background: #0b84fe; display: grid; place-items: center; }
+  .mrow { border-top: 1px solid #e5e5ea; padding: 13px 22px; font-size: 18px; color: #8a8a8e; }
+  .mrow span { color: #000; }
+  .mbody { padding: 18px 22px; font-size: 20px; line-height: 1.5; color: #111; }
+
+  /* Callout cards */
+  .card { position: absolute; background: rgba(255,255,255,0.97); color: #1b1838; border-radius: 30px; padding: 26px 30px; box-shadow: 0 24px 60px rgba(10,5,40,0.45); font-size: 24px; line-height: 1.4; }
+  .card .tag { font-size: 16px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; }
+  .card .tag.before { color: #9a98ad; }
+  .card .tag.after { color: var(--accent); }
+  .strike { color: #b5b3c6; text-decoration: line-through; }
+
+  /* Hush app home (iPad: tab bar at the top) */
+  .tabs { position: absolute; top: 40px; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; padding: 5px; border-radius: 26px; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,0.08); font-size: 17px; font-weight: 500; }
+  .tabs span { padding: 9px 18px; border-radius: 20px; }
+  .tabs .on { background: #ececf4; color: var(--accent); font-weight: 600; }
+  .large { position: absolute; top: 112px; left: 28px; font-size: 40px; font-weight: 700; }
+  .group { position: absolute; left: 28px; right: 28px; background: #fff; border-radius: 16px; overflow: hidden; }
+  .glabel { position: absolute; left: 48px; font-size: 18px; font-weight: 600; color: #6d6d72; }
+  .gfoot { position: absolute; left: 48px; right: 48px; font-size: 15px; color: #6d6d72; line-height: 1.4; }
+  .cell { padding: 16px 20px; font-size: 19px; border-bottom: 1px solid #e5e5ea; }
+  .cell:last-child { border-bottom: 0; }
+  .cell small { display: block; color: #8a8a8e; font-size: 15px; margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<!-- Reusable SVG glyphs -->
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="mic" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="13" rx="4" fill="white"/><path d="M5 11a7 7 0 0 0 14 0" stroke="white" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M12 18v3.5" stroke="white" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke="#000" stroke-width="1.6" fill="none"/><ellipse cx="12" cy="12" rx="4" ry="9" stroke="#000" stroke-width="1.6" fill="none"/><path d="M3 12h18" stroke="#000" stroke-width="1.6"/></symbol>
+  <symbol id="shift" viewBox="0 0 24 24"><path d="M12 4 3.5 13H8v6h8v-6h4.5z" fill="none" stroke="#000" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+  <symbol id="del" viewBox="0 0 28 24"><path d="M9 4h15a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H9l-7-8z" fill="none" stroke="#000" stroke-width="1.7" stroke-linejoin="round"/><path d="m13 9 6 6m0-6-6 6" stroke="#000" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" stroke="#000" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m4.5 12.5 5 5 10-11" stroke="white" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="undo" viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 0 12" stroke="#000" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(0,-3)"/></symbol>
+  <symbol id="redo" viewBox="0 0 24 24"><g transform="translate(24,0) scale(-1,1)"><path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 0 12" stroke="#000" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(0,-3)"/></g></symbol>
+  <symbol id="paste" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2.5" fill="none" stroke="#000" stroke-width="1.8"/><rect x="9" y="2.5" width="6" height="4" rx="1.2" fill="#000"/></symbol>
+  <symbol id="up" viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6" stroke="white" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="wifi" viewBox="0 0 24 18"><path d="M12 16.5 15 13a4.5 4.5 0 0 0-6 0zM12 8.5a9 9 0 0 1 6.2 2.5l1.8-2a11.7 11.7 0 0 0-16 0l1.8 2A9 9 0 0 1 12 8.5zm0-5a14 14 0 0 1 9.7 3.9l1.8-2A16.7 16.7 0 0 0 .5 5.4l1.8 2A14 14 0 0 1 12 3.5z" fill="currentColor"/></symbol>
+</svg>
+
+<template id="statusbar">
+  <div class="status"><span>9:41&nbsp;&nbsp;Fri 11 Dec</span><span class="icons"><svg width="20" height="15"><use href="#wifi"/></svg><span style="font-size:14px">100%</span><span class="batt"><b style="width:100%"></b></span></span></div>
+</template>
+
+<template id="assist">
+  <div class="assist"><svg width="22" height="22" style="opacity:.55"><use href="#undo"/></svg><svg width="22" height="22" style="opacity:.55"><use href="#redo"/></svg><svg width="20" height="22"><use href="#paste"/></svg></div>
+</template>
+
+<template id="keys">
+  <div class="rows">
+    <div class="row"><div class="k">Q</div><div class="k">W</div><div class="k">E</div><div class="k">R</div><div class="k">T</div><div class="k">Y</div><div class="k">U</div><div class="k">I</div><div class="k">O</div><div class="k">P</div></div>
+    <div class="row r2"><div class="k">A</div><div class="k">S</div><div class="k">D</div><div class="k">F</div><div class="k">G</div><div class="k">H</div><div class="k">J</div><div class="k">K</div><div class="k">L</div></div>
+    <div class="row"><div class="k side" style="background:#fff"><svg width="24" height="24"><use href="#shift"/></svg></div><div class="k">Z</div><div class="k">X</div><div class="k">C</div><div class="k">V</div><div class="k">B</div><div class="k">N</div><div class="k">M</div><div class="k d side"><svg width="28" height="24"><use href="#del"/></svg></div></div>
+    <div class="row"><div class="k d num">123</div><div class="k d num"><svg width="24" height="24"><use href="#globe"/></svg></div><div class="k space">space</div><div class="k d ret">return</div></div>
+  </div>
+</template>
+
+<!-- 1. Hero: dictating into a note -->
+<section class="shot" data-shot="1">
+  <div class="head"><h1>Speak. Hush types.</h1><p>A dictation keyboard that works in every app.</p></div>
+  <div class="ipad"><div class="screen"><div class="pts">
+    <div class="sb"></div>
+    <div class="nav"><span>‹ Notes</span><span>Done</span></div>
+    <div class="note">
+      <div class="date">Today at 9:41</div>
+      <h2>Weekend trip</h2>
+      Leave Friday around four to beat the traffic. Book the cabin with the lake view, and pack the hiking boots. <span class="fresh">Ask Ellie if she still has the camping stove, and pick up groceries on the way.</span><span class="caret"></span>
+    </div>
+    <div class="kb">
+      <div class="aslot"></div>
+      <div class="topbar"></div>
+      <div class="panel">
+        <div class="msg">Listening… tap Done when you're finished.</div>
+        <div class="done"><span style="display:flex;align-items:center;gap:10px"><svg width="26" height="26"><use href="#check"/></svg>Done</span></div>
+        <div class="cancel"><svg width="18" height="18"><use href="#x"/></svg></div>
+      </div>
+      <div class="home"></div>
+    </div>
+  </div></div></div>
+</section>
+
+<!-- 2. Private: transcribed on the iPad -->
+<section class="shot" data-shot="2">
+  <div class="head"><h1>Private by default</h1><p>Speech is transcribed on your iPad, even offline.<br>No account, no tracking.</p></div>
+  <div class="ipad"><div class="screen"><div class="pts">
+    <div class="sidebar">
+      <h3>Messages</h3>
+      <div class="search">Search</div>
+      <div class="conv sel"><div class="av">S</div><div><b>Sam</b><small>Can you grab coffee for the team? ☕️</small></div></div>
+      <div class="conv"><div class="av">P</div><div><b>Priya</b><small>See you at standup!</small></div></div>
+      <div class="conv"><div class="av">J</div><div><b>Jordan Lee</b><small>Designs look great 👍</small></div></div>
+      <div class="conv"><div class="av">E</div><div><b>Ellie</b><small>Found the camping stove</small></div></div>
+    </div>
+    <div class="sb"></div>
+    <div class="chat">
+      <div class="msghead"><div class="avatar">S</div><div class="name">Sam ›</div></div>
+      <div class="thread">
+        <div class="ts">Today 9:38</div>
+        <div class="b in">Are you still coming to the standup?</div>
+        <div class="b out">Yes! On my way now.</div>
+        <div class="b in">Can you grab coffee for the team? ☕️</div>
+      </div>
+      <div class="compose" style="bottom: 418px">
+        <div class="plus">+</div>
+        <div class="field">Sure, running ten minutes late. Oat milk latte for you, and a flat white for Priya?<span class="caret" style="background:#0b84fe"></span></div>
+      </div>
+    </div>
+    <div class="kb">
+      <div class="aslot"></div>
+      <div class="topbar"><div class="sugg" style="justify-content:center"><span class="undo"><svg width="18" height="18"><use href="#undo"/></svg>Undo dictation</span></div><div class="mic"><svg width="22" height="22"><use href="#mic"/></svg></div></div>
+      <div class="kslot"></div>
+      <div class="home"></div>
+    </div>
+  </div></div></div>
+</section>
+
+<!-- 3. A real keyboard with predictions -->
+<section class="shot" data-shot="3">
+  <div class="head"><h1>A full keyboard, too</h1><p>Autocorrect and next-word suggestions,<br>with the mic one tap away.</p></div>
+  <div class="ipad"><div class="screen"><div class="pts">
+    <div class="inbox">
+      <div class="sidebar"><h3>Inbox</h3>
+        <div class="conv"><div><b>Jordan Lee</b><small>Re: Project update</small></div></div>
+        <div class="conv"><div><b>Priya</b><small>Thursday's agenda</small></div></div>
+        <div class="conv"><div><b>Acme</b><small>Revised quote</small></div></div>
+      </div>
+      <div class="sb"></div>
+    </div>
+    <div class="dim"></div>
+    <div class="sheet">
+      <div class="mailbar"><span style="color:#0b84fe">Cancel</span><b>Project update</b><span class="send"><svg width="20" height="20"><use href="#up"/></svg></span></div>
+      <div class="mrow">To: <span>Jordan Lee</span></div>
+      <div class="mrow">Subject: <span>Project update</span></div>
+      <div class="mbody">Hi Jordan,<br><br>The new designs are ready for review. Could we go through them together on Thursday? I'd also like to talk about the <span class="caret" style="background:#0b84fe"></span></div>
+    </div>
+    <div class="kb">
+      <div class="aslot"></div>
+      <div class="topbar"><div class="sugg"><span>timeline</span><i class="sep"></i><span>budget</span><i class="sep"></i><span>next</span></div><div class="mic"><svg width="22" height="22"><use href="#mic"/></svg></div></div>
+      <div class="kslot"></div>
+      <div class="home"></div>
+    </div>
+  </div></div></div>
+</section>
+
+<!-- 4. Optional AI polish -->
+<section class="shot" data-shot="4">
+  <div class="head"><h1>Optional AI polish</h1><p>Add your own Gemini API key to drop<br>filler words and spell names right.</p></div>
+  <div class="ipad"><div class="screen"><div class="pts">
+    <div class="sb"></div>
+    <div class="nav"><span>‹ Notes</span><span>Done</span></div>
+    <div class="note">
+      <div class="date">Today at 9:41</div>
+      <h2>Call notes</h2>
+      Kenji wants the launch moved to March 3. Next steps: send the revised quote to Acme by Friday and loop in Dr. Okafor on the pilot.<span class="caret"></span>
+    </div>
+    <div class="kb">
+      <div class="aslot"></div>
+      <div class="topbar"><div class="sugg" style="justify-content:center"><span class="undo"><svg width="18" height="18"><use href="#undo"/></svg>Undo dictation</span></div><div class="mic"><svg width="22" height="22"><use href="#mic"/></svg></div></div>
+      <div class="kslot"></div>
+      <div class="home"></div>
+    </div>
+  </div></div></div>
+  <div class="card" style="left: 150px; right: 150px; top: 640px;">
+    <div class="tag before">You said</div>
+    <span class="strike">Um so</span> Kenji wants the launch moved to <span class="strike">uh</span> March third. <span class="strike">Oh and</span> next steps…
+    <div style="height:16px"></div>
+    <div class="tag after">Hush wrote</div>
+    Kenji wants the launch moved to March 3. Next steps…
+  </div>
+</section>
+
+<!-- 5. Free -->
+<section class="shot" data-shot="5">
+  <div class="head"><h1>Free. Really.</h1><p>No subscription, no ads, no account.<br>Open source.</p></div>
+  <div class="ipad"><div class="screen"><div class="pts" style="background:#f2f2f7">
+    <div class="sb"></div>
+    <div class="tabs"><span class="on">Home</span><span>Settings</span></div>
+    <div class="large">Hush</div>
+    <div class="glabel" style="top:180px">Try it</div>
+    <div class="group" style="top:212px"><div class="cell" style="height:110px;color:#000">Thanks for dinner last night, it was so good to catch up. Let's do it again soon!</div></div>
+    <div class="gfoot" style="top:334px">Leave Hush in the background: it transcribes what the keyboard records.</div>
+    <div class="glabel" style="top:396px">Recent dictations</div>
+    <div class="group" style="top:428px">
+      <div class="cell">Thanks for dinner last night, it was so good to catch up…<small>Just now</small></div>
+      <div class="cell">Sure, running ten minutes late. Oat milk latte for you, and a flat white for Priya?<small>9:39 AM</small></div>
+      <div class="cell">Kenji wants the launch moved to March 3. Next steps: send the revised quote…<small>Yesterday</small></div>
+      <div class="cell">Leave Friday around four to beat the traffic…<small>Yesterday</small></div>
+      <div class="cell" style="color:var(--accent)">See all 24</div>
+    </div>
+  </div></div></div>
+</section>
+
+<script>
+  const params = new URLSearchParams(location.search);
+  const shot = params.get('shot') || '1';
+  document.querySelector(`[data-shot="${shot}"]`).classList.add('on');
+  const fill = (sel, id) => { const t = document.getElementById(id); document.querySelectorAll(sel).forEach(el => el.replaceWith(t.content.cloneNode(true))); };
+  fill('.sb', 'statusbar'); fill('.aslot', 'assist'); fill('.kslot', 'keys');
+</script>
+</body>
+</html>

@@ -124,8 +124,9 @@ Rendered from `screenshots/src/*.html` by `screenshots/render.sh` (headless Chro
 |---|---|---|
 | `screenshots/iphone-6.9/` | 1320 × 2868 | iPhone, 6.9" (Dynamic Island, large) |
 | `screenshots/iphone-6.3/` | 1206 × 2622 | iPhone, 6.3" (Dynamic Island, medium) |
+| `screenshots/ipad-13/` | 2064 × 2752 | iPad, 13" |
 | `screenshots/mac/` | 2880 × 1800 | Mac (16:10) |
 
-Upload the 6.9" set; App Store Connect scales it down for smaller iPhones. Upload the 6.3" set too if App Store Connect asks for that size. Apple's current page names it as the required one, and the requirements changed in 2026. The iPhone app is iPhone-only (`TARGETED_DEVICE_FAMILY: 1`), so no iPad screenshots are needed. 1–10 screenshots per size; JPEG or PNG; no transparency.
+Upload the 6.9" set; App Store Connect scales it down for smaller iPhones. Upload the 6.3" set too if App Store Connect asks for that size. Apple's current page names it as the required one, and the requirements changed in 2026. The iOS app runs on iPhone and iPad (`TARGETED_DEVICE_FAMILY: "1,2"`), so App Store Connect needs the 13" iPad set as well; it scales it down for smaller iPads. 1–10 screenshots per size; JPEG or PNG; no transparency.
 
-Order: 1 Speak / 2 Private / 3 Keyboard / 4 AI polish / 5 Free (iPhone); 1 Double-tap / 2 Every app / 3 Menu bar / 4 Private / 5 Free + AI polish (Mac).
+Order: 1 Speak / 2 Private / 3 Keyboard / 4 AI polish / 5 Free (iPhone and iPad); 1 Double-tap / 2 Every app / 3 Menu bar / 4 Private / 5 Free + AI polish (Mac).

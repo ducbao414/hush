@@ -17,7 +17,7 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    TARGETED_DEVICE_FAMILY: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
     CODE_SIGN_STYLE: Automatic
     # Set your Apple Developer Team ID here (or in Xcode > Signing & Capabilities),
     # then re-run `xcodegen`. Not a secret.
