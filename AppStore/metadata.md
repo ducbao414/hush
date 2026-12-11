@@ -61,7 +61,7 @@ Fallbacks: `Hush Dictation Keyboard` (23), `Hush – Private Dictation` (24)
 **Price**: Free. No in-app purchases.
 **Age rating**: 4+ (no objectionable content; the app has no web browsing or user-generated content).
 
-**App Privacy** ("nutrition label"): **Data Not Collected.** Nothing is collected by the developer. The optional Gemini cleanup sends text (and audio, if the user turns that on) straight from the device to Google, with the user's own API key. Apple counts that as third-party data handling, so say so in the privacy policy. A privacy policy URL is required even for apps that collect nothing; the repo's README or a `PRIVACY.md` on GitHub works.
+**App Privacy** ("nutrition label"): **Data Not Collected.** Nothing is collected by the developer. The optional Gemini cleanup sends text (and audio, if the user turns that on) straight from the device to Google, with the user's own API key. Apple counts that as third-party data handling, so say so in the privacy policy. A privacy policy URL is required even for apps that collect nothing; use https://github.com/ducbao414/hush/blob/main/PRIVACY.md.
 
 ---
 
