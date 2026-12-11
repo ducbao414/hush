@@ -1,6 +1,14 @@
 # Hush
 
-Personal iOS dictation **keyboard**. The keyboard records; the Hush app is its companion: it transcribes in the background, and holds setup, recent dictations (history, optional) and settings. See `hush-spec.md`.
+Dictation for iPhone, iPad and Mac, transcribed on-device, with optional Gemini cleanup.
+
+- **On-device:** speech is transcribed on your iPhone, iPad or Mac, even offline. Nothing leaves the device unless you turn on Gemini cleanup with your own API key.
+- **Free and unlimited:** no subscription, no ads, no account, no word limits.
+- **Open source:** all of it is in this repo, under the [MIT License](LICENSE).
+- **iPhone and iPad:** a dictation **keyboard** that works in any app. The keyboard records; the Hush app is its companion: it transcribes in the background, and holds setup, recent dictations (history, optional) and settings.
+- **Mac:** a menu bar app. Double-tap right ⌥ in any app, speak, and the text is pasted at your cursor (see [Mac app](#mac-app)).
+
+See `hush-spec.md`.
 
 <p align="center">
   <img src="AppStore/screenshots/iphone-6.9/01.png" width="19%" alt="Speak. Hush types.">
