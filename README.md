@@ -2,7 +2,7 @@
 
 Dictation for iPhone, iPad and Mac, transcribed on-device, with optional Gemini cleanup.
 
-- **On-device:** speech is transcribed on your iPhone, iPad or Mac, even offline. Nothing leaves the device unless you turn on Gemini cleanup with your own API key.
+- **On-device:** speech is transcribed on your iPhone, iPad or Mac by NVIDIA's **Parakeet TDT v3** (through [FluidAudio](https://github.com/FluidInference/FluidAudio)), even offline. Nothing leaves the device unless you turn on Gemini cleanup with your own API key.
 - **Free and unlimited:** no subscription, no ads, no account, no word limits.
 - **Open source:** all of it is in this repo, under the [MIT License](LICENSE).
 - **iPhone and iPad:** a dictation **keyboard** that works in any app. The keyboard records; the Hush app is its companion: it transcribes in the background, and holds setup, recent dictations (history, optional) and settings.
