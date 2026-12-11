@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hush Mac screenshots</title>
+<!--
+  App Store screenshots for the Mac app. Five shots: ?shot=1…5. Canvas 1440×900 CSS px, rendered at 2x
+  (2880×1800, 16:10). A mock Mac screen sits under the headline; inside it, real macOS points.
+-->
+<style>
+  :root { --accent: #5F61F2; --sf: -apple-system, "SF Pro Text", "SF Pro Display", "Helvetica Neue", sans-serif; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: #2a2070; }
+  html, body { width: 1440px; height: 900px; overflow: hidden; }
+  body {
+    font-family: var(--sf); -webkit-font-smoothing: antialiased; color: white; position: relative;
+    background: radial-gradient(110% 90% at 0% 0%, #7a6cff 0%, #5a4fe0 35%, #3b2f9e 70%, #2a2070 100%);
+  }
+  .shot { display: none; position: absolute; inset: 0; }
+  .shot.on { display: block; }
+  .head { position: absolute; top: 46px; left: 0; right: 0; text-align: center; }
+  .head h1 { font-size: 50px; font-weight: 800; letter-spacing: -1px; line-height: 1.08; }
+  .head p { margin-top: 10px; font-size: 21px; font-weight: 500; color: rgba(255,255,255,0.82); }
+
+  /* The Mac screen */
+  .display {
+    position: absolute; left: 50%; top: 196px; transform: translateX(-50%);
+    width: 1120px; height: 700px; border-radius: 18px 18px 0 0; padding: 12px 12px 0;
+    background: #0d0b1a; box-shadow: 0 30px 80px rgba(10,5,40,0.6), 0 0 0 1.5px rgba(255,255,255,0.14) inset;
+  }
+  .desk {
+    position: relative; width: 100%; height: 100%; border-radius: 8px 8px 0 0; overflow: hidden; color: #1d1d1f;
+    background:
+      radial-gradient(60% 80% at 15% 20%, #f6b38f 0%, transparent 60%),
+      radial-gradient(70% 70% at 85% 30%, #9f8cff 0%, transparent 65%),
+      radial-gradient(80% 80% at 50% 100%, #4a3fb8 0%, transparent 70%),
+      linear-gradient(160deg, #e9a3a0, #7a6be6 55%, #3d33a3);
+  }
+  .menubar {
+    position: absolute; top: 0; left: 0; right: 0; height: 26px; display: flex; align-items: center;
+    padding: 0 14px; gap: 18px; font-size: 13px; color: #1d1d1f; background: rgba(255,255,255,0.55);
+    backdrop-filter: blur(20px);
+  }
+  .menubar b { font-weight: 700; }
+  .menubar .right { margin-left: auto; display: flex; gap: 16px; align-items: center; }
+  .hushicon { width: 26px; height: 20px; display: grid; place-items: center; border-radius: 5px; }
+  .hushicon.open { background: rgba(0,0,0,0.14); }
+
+  /* Windows */
+  .win { position: absolute; background: #fff; border-radius: 12px; box-shadow: 0 22px 60px rgba(0,0,0,0.35), 0 0 0 0.5px rgba(0,0,0,0.25); overflow: hidden; }
+  .titlebar { height: 40px; display: flex; align-items: center; padding: 0 14px; gap: 8px; border-bottom: 1px solid #e6e6e9; font-size: 13px; font-weight: 600; color: #3c3c43; background: #f6f6f7; }
+  .lights { display: flex; gap: 8px; margin-right: 10px; }
+  .lights i { width: 12px; height: 12px; border-radius: 50%; display: block; }
+  .lights i:nth-child(1) { background: #ff5f57; } .lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+  .doc { padding: 26px 34px; font-size: 15px; line-height: 1.6; color: #1d1d1f; }
+  .doc h2 { font-size: 24px; margin-bottom: 12px; }
+  .fresh { background: rgba(95,97,242,0.15); border-radius: 3px; }
+  .caret { display: inline-block; width: 2px; height: 18px; background: #1d1d1f; vertical-align: -3px; margin-left: 1px; }
+
+  /* The pill */
+  .pill {
+    position: absolute; left: 50%; transform: translateX(-50%); bottom: 26px; height: 40px; padding: 0 18px;
+    display: flex; align-items: center; gap: 10px; border-radius: 20px; font-size: 13px; font-weight: 500;
+    background: rgba(246,246,248,0.86); backdrop-filter: blur(24px); color: #1d1d1f;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.28), 0 0 0 0.5px rgba(0,0,0,0.2); white-space: nowrap;
+  }
+  .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: #ff3b30; }
+  .lvl { display: flex; gap: 2px; align-items: center; height: 16px; }
+  .lvl i { width: 3px; border-radius: 2px; background: var(--accent); display: block; }
+  .muted { color: #6e6e73; }
+  .spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #c7c7cc; border-top-color: #6e6e73; }
+
+  /* Keycaps (shot 1) */
+  .keys { position: absolute; display: flex; gap: 14px; align-items: center; }
+  .cap { width: 92px; height: 92px; border-radius: 16px; background: linear-gradient(#fbfbfd, #e4e4ea); color: #3a3a40; box-shadow: 0 5px 0 #b9b9c4, 0 14px 30px rgba(0,0,0,0.35); display: flex; flex-direction: column; justify-content: space-between; padding: 12px 14px; font-size: 15px; font-weight: 500; }
+  .cap span { font-size: 26px; align-self: flex-end; }
+  .times { font-size: 26px; font-weight: 700; color: white; }
+
+  /* Menu (shot 3) */
+  .menu { position: absolute; top: 30px; width: 330px; padding: 6px; border-radius: 10px; font-size: 13px; color: #1d1d1f; background: rgba(246,246,248,0.9); backdrop-filter: blur(24px); box-shadow: 0 14px 40px rgba(0,0,0,0.3), 0 0 0 0.5px rgba(0,0,0,0.2); }
+  .mi { padding: 4px 10px; border-radius: 5px; display: flex; justify-content: space-between; }
+  .mi.dim { color: #8a8a8e; }
+  .mi.sel { background: var(--accent); color: white; }
+  .mi .sc { color: #8a8a8e; }
+  .mh { padding: 6px 10px 2px; font-size: 11px; font-weight: 600; color: #8a8a8e; }
+  .msep { height: 1px; background: rgba(0,0,0,0.1); margin: 5px 10px; }
+
+  /* Settings window (shots 4, 5) */
+  .tabs { display: flex; justify-content: center; gap: 6px; padding: 8px 0 10px; background: #f6f6f7; border-bottom: 1px solid #e6e6e9; }
+  .tab { width: 74px; padding: 6px 0 4px; border-radius: 7px; text-align: center; font-size: 11px; color: #6e6e73; }
+  .tab.on { background: rgba(0,0,0,0.07); color: var(--accent); }
+  .tab svg { display: block; margin: 0 auto 3px; }
+  .form { padding: 18px 22px; background: #f3f3f5; height: 100%; }
+  .sec { font-size: 12px; font-weight: 600; color: #6e6e73; margin: 12px 4px 6px; }
+  .box { background: #fff; border-radius: 9px; box-shadow: 0 0 0 0.5px rgba(0,0,0,0.12); }
+  .rowf { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; font-size: 13px; border-bottom: 1px solid #ececef; }
+  .rowf:last-child { border-bottom: 0; }
+  .pop { border-radius: 6px; padding: 3px 26px 3px 10px; background: #fff; box-shadow: 0 0 0 0.5px rgba(0,0,0,0.2), 0 1px 1px rgba(0,0,0,0.08); position: relative; }
+  .pop::after { content: "⌃⌄"; position: absolute; right: 7px; top: 2px; font-size: 9px; line-height: 7px; width: 8px; word-break: break-all; color: #555; }
+  .seg { display: flex; background: #e9e9ed; border-radius: 7px; padding: 2px; }
+  .seg span { padding: 3px 16px; border-radius: 5px; }
+  .seg .on { background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.15); }
+  .sw { width: 32px; height: 19px; border-radius: 10px; background: var(--accent); position: relative; }
+  .sw::after { content: ""; position: absolute; right: 2px; top: 2px; width: 15px; height: 15px; border-radius: 50%; background: #fff; }
+  .sw.offs { background: #d9d9de; }
+  .sw.offs::after { right: auto; left: 2px; }
+  .ok { color: #28a745; font-weight: 500; }
+  .foot { font-size: 12px; color: #6e6e73; margin: 6px 4px 0; line-height: 1.4; }
+  .field { border-radius: 6px; padding: 4px 10px; box-shadow: 0 0 0 0.5px rgba(0,0,0,0.2); color: #8a8a8e; min-width: 260px; }
+
+  /* Chat window (shot 2) */
+  .chat { display: flex; height: calc(100% - 40px); }
+  .side { width: 200px; background: #f3f2f7; padding: 14px 10px; font-size: 13px; color: #3c3c43; }
+  .side div { padding: 6px 10px; border-radius: 6px; }
+  .side .on { background: rgba(95,97,242,0.16); color: #3a32b8; font-weight: 600; }
+  .side .h { font-size: 11px; font-weight: 600; color: #8a8a8e; padding-top: 12px; }
+  .conv { flex: 1; display: flex; flex-direction: column; padding: 18px 24px; gap: 14px; font-size: 14px; position: relative; }
+  .post { display: flex; gap: 12px; }
+  .av { width: 34px; height: 34px; border-radius: 8px; flex: 0 0 34px; display: grid; place-items: center; color: white; font-weight: 600; }
+  .post b { display: block; font-size: 13px; margin-bottom: 2px; }
+  .post b small { color: #8a8a8e; font-weight: 400; margin-left: 6px; }
+  .composer { position: absolute; left: 24px; right: 24px; bottom: 20px; border: 1px solid #d1d1d6; border-radius: 10px; padding: 12px 14px; font-size: 14px; line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="wave" viewBox="0 0 24 24"><rect x="3" y="9" width="2.6" height="6" rx="1.3" fill="currentColor"/><rect x="7.4" y="6" width="2.6" height="12" rx="1.3" fill="currentColor"/><rect x="11.8" y="3" width="2.6" height="18" rx="1.3" fill="currentColor"/><rect x="16.2" y="5.5" width="2.6" height="13" rx="1.3" fill="currentColor"/><rect x="20.6" y="8.5" width="2.6" height="7" rx="1.3" fill="currentColor"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="wand" viewBox="0 0 24 24"><path d="M4 20 15 9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16 3v3M14.5 4.5h3M20 8v2M19 9h2M10 3v2M9 4h2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></symbol>
+</svg>
+
+<template id="menubar">
+  <div class="menubar">
+    <span style="font-size:15px"></span><b class="app">Notes</b><span>File</span><span>Edit</span><span>Format</span><span>View</span><span>Window</span><span>Help</span>
+    <span class="right"><span class="hushicon"><svg width="18" height="16" style="color:#1d1d1f"><use href="#wave"/></svg></span><span>Thu 9:41 AM</span></span>
+  </div>
+</template>
+
+<template id="lvl">
+  <span class="lvl"><i style="height:5px"></i><i style="height:10px"></i><i style="height:15px"></i><i style="height:9px"></i><i style="height:12px"></i><i style="height:6px"></i><i style="height:11px"></i><i style="height:4px"></i></span>
+</template>
+
+<template id="tabs-general">
+  <div class="tabs"><div class="tab on"><svg width="22" height="22"><use href="#gear"/></svg>General</div><div class="tab"><svg width="22" height="22"><use href="#wand"/></svg>Cleanup</div><div class="tab"><svg width="22" height="22"><use href="#clock"/></svg>History</div></div>
+</template>
+<template id="tabs-cleanup">
+  <div class="tabs"><div class="tab"><svg width="22" height="22"><use href="#gear"/></svg>General</div><div class="tab on"><svg width="22" height="22"><use href="#wand"/></svg>Cleanup</div><div class="tab"><svg width="22" height="22"><use href="#clock"/></svg>History</div></div>
+</template>
+
+<!-- 1. Double-tap to dictate -->
+<section class="shot" data-shot="1">
+  <div class="head"><h1>Double-tap ⌥. Speak.</h1><p>Your words appear wherever you're typing, in any app on your Mac.</p></div>
+  <div class="display"><div class="desk">
+    <div class="mb"></div>
+    <div class="win" style="left: 150px; top: 62px; width: 800px; height: 520px;">
+      <div class="titlebar"><span class="lights"><i></i><i></i><i></i></span>Launch plan</div>
+      <div class="doc">
+        <h2>Launch plan</h2>
+        We're aiming for the first week of March. Design is wrapping up the onboarding screens this week, and the beta has been stable for ten days.<br><br>
+        <span class="fresh">Before we announce, let's double-check the pricing page, send the press kit to our three friendliest reviewers, and schedule the release notes for Tuesday morning.</span><span class="caret"></span>
+      </div>
+    </div>
+    <div class="pill"><span class="dot"></span><span class="lv"></span><span class="muted">Listening… tap right ⌥ to finish, Esc to cancel</span></div>
+  </div></div>
+</section>
+
+<!-- 2. Any app -->
+<section class="shot" data-shot="2">
+  <div class="head"><h1>Works in every app</h1><p>Chat, email, docs, your code editor. If it takes text, Hush can type into it.</p></div>
+  <div class="display"><div class="desk">
+    <div class="mb" data-app="Chat"></div>
+    <div class="win" style="left: 90px; top: 50px; width: 916px; height: 560px;">
+      <div class="titlebar"><span class="lights"><i></i><i></i><i></i></span>Team chat — #design</div>
+      <div class="chat">
+        <div class="side"><div class="h">Channels</div><div># general</div><div class="on"># design</div><div># launch</div><div class="h">Direct messages</div><div>Maya Chen</div><div>Leo Park</div></div>
+        <div class="conv">
+          <div class="post"><div class="av" style="background:#e4875a">M</div><div><b>Maya Chen<small>9:32 AM</small></b>Uploaded the new onboarding flow. Thoughts before we hand off?</div></div>
+          <div class="post"><div class="av" style="background:#4aa37a">L</div><div><b>Leo Park<small>9:35 AM</small></b>Love the second screen. Not sure about the color on the final step.</div></div>
+          <div class="composer">These look great, Maya. I agree with Leo on the last step: let's try the accent color there and keep the illustrations as they are. Happy to review again this afternoon.<span class="caret"></span></div>
+        </div>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<!-- 3. Menu bar -->
+<section class="shot" data-shot="3">
+  <div class="head"><h1>Lives in your menu bar</h1><p>Out of the way until you need it. Recent dictations are a click away.</p></div>
+  <div class="display"><div class="desk">
+    <div class="mb" data-open="1"></div>
+    <div class="win" style="left: 70px; top: 80px; width: 640px; height: 470px;">
+      <div class="titlebar"><span class="lights"><i></i><i></i><i></i></span>Weekly notes</div>
+      <div class="doc"><h2>Weekly notes</h2>Shipped the new settings screen. Next up: faster sync and the import tool. Remember to thank the support team for the great feedback this week.</div>
+    </div>
+    <div class="menu" style="right: 120px;">
+      <div class="mi dim">Ready: double-tap right ⌥ to dictate</div>
+      <div class="mi sel">Start Dictation</div>
+      <div class="msep"></div>
+      <div class="mh">Recent (click to copy)</div>
+      <div class="mi">Remember to thank the support team for the…</div>
+      <div class="mi">These look great, Maya. I agree with Leo on…</div>
+      <div class="mi">Before we announce, let's double-check the…</div>
+      <div class="msep"></div>
+      <div class="mi">Settings…<span class="sc">⌘,</span></div>
+      <div class="mi">Quit Hush<span class="sc">⌘Q</span></div>
+    </div>
+  </div></div>
+</section>
+
+<!-- 4. Private, on-device -->
+<section class="shot" data-shot="4">
+  <div class="head"><h1>Private, on-device</h1><p>Speech is transcribed on your Mac, even offline. No account, no tracking.</p></div>
+  <div class="display"><div class="desk">
+    <div class="mb" data-app="Hush"></div>
+    <div class="win" style="left: 240px; top: 54px; width: 600px; height: 600px;">
+      <div class="titlebar" style="justify-content:center; position:relative"><span class="lights" style="position:absolute; left:14px"><i></i><i></i><i></i></span>General</div>
+      <div class="tg"></div>
+      <div class="form">
+        <div class="box">
+          <div class="rowf">Double-tap to dictate<span class="pop">Right Option ⌥</span></div>
+          <div class="rowf">Play sounds<span class="sw"></span></div>
+          <div class="rowf">Launch at login<span class="sw"></span></div>
+        </div>
+        <div class="foot">Double-tap the key to start, tap it once to finish; Esc cancels.</div>
+        <div class="sec">Permissions</div>
+        <div class="box">
+          <div class="rowf">Microphone<span class="ok">✓ Allowed</span></div>
+          <div class="rowf">Accessibility<span class="ok">✓ Allowed</span></div>
+        </div>
+        <div class="sec">Speech model</div>
+        <div class="box">
+          <div class="rowf"><span class="ok">✓ Parakeet TDT v3, on this Mac</span></div>
+          <div class="rowf">Show processing details<span class="sw offs"></span></div>
+        </div>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<!-- 5. Optional AI polish, free -->
+<section class="shot" data-shot="5">
+  <div class="head"><h1>Free, with optional AI polish</h1><p>Add your own Gemini key to tidy up fillers and names. No subscription, open source.</p></div>
+  <div class="display"><div class="desk">
+    <div class="mb" data-app="Hush"></div>
+    <div class="win" style="left: 210px; top: 54px; width: 660px; height: 600px;">
+      <div class="titlebar" style="justify-content:center; position:relative"><span class="lights" style="position:absolute; left:14px"><i></i><i></i><i></i></span>Cleanup</div>
+      <div class="tc"></div>
+      <div class="form">
+        <div class="box">
+          <div class="rowf">Cleanup<span class="seg"><span>Off</span><span class="on">Light</span><span>Polished</span></span></div>
+          <div class="rowf">Let Gemini hear the audio<span class="sw offs"></span></div>
+        </div>
+        <div class="foot">Off by default. With it off, nothing leaves your Mac.</div>
+        <div class="sec">Gemini</div>
+        <div class="box">
+          <div class="rowf">API key<span class="field">••••••••••••••••••••</span></div>
+          <div class="rowf">Model<span class="field">gemini-3.5-flash-lite</span></div>
+        </div>
+        <div class="foot">Your key is stored in this Mac's Keychain.</div>
+        <div class="sec">Custom vocabulary</div>
+        <div class="box" style="padding:10px 14px; font-size:13px; line-height:1.6; color:#1d1d1f">Kenji Watanabe<br>Okafor<br>SwiftUI</div>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<script>
+  const shot = new URLSearchParams(location.search).get('shot') || '1';
+  document.querySelector(`[data-shot="${shot}"]`).classList.add('on');
+  const fill = (sel, id) => document.querySelectorAll(sel).forEach(el => el.replaceWith(document.getElementById(id).content.cloneNode(true)));
+  document.querySelectorAll('.mb').forEach(el => {
+    const bar = document.getElementById('menubar').content.cloneNode(true);
+    if (el.dataset.open) bar.querySelector('.hushicon').classList.add('open');
+    bar.querySelector('.app').textContent = el.dataset.app || 'Editor';
+    el.replaceWith(bar);
+  });
+  fill('.lv', 'lvl');
+  fill('.tg', 'tabs-general');
+  fill('.tc', 'tabs-cleanup');
+</script>
+</body>
+</html>
