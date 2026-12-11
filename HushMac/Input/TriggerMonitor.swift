@@ -7,9 +7,8 @@ import CoreGraphics
 /// and does as little as possible there: a slow tap would make all typing lag (and macOS disables taps
 /// that are too slow). Nothing is recorded: key-downs only tell a double-tap from typing, and catch Esc.
 ///
-/// A tap that can swallow events (so Esc cancels without also reaching the app you're in) needs more
-/// than macOS may give a sandboxed app; then it falls back to a listen-only tap, which needs only
-/// Input Monitoring, and Esc cancels the dictation and also reaches the app.
+/// With Accessibility it's a filtering tap, so Esc cancels without also reaching the app you're in. If only
+/// Input Monitoring was granted (by hand), it falls back to a listen-only tap, and Esc also reaches the app.
 final class TriggerMonitor: @unchecked Sendable {
     enum Event: Sendable { case doubleTap, tap, escape }
 
@@ -41,7 +40,7 @@ final class TriggerMonitor: @unchecked Sendable {
         lock.withLock { swallowsEscape = on }
     }
 
-    /// Installs the tap. Returns false until macOS allows it (Input Monitoring); try again once granted.
+    /// Installs the tap. Returns false until macOS allows it (Accessibility); try again once granted.
     @discardableResult
     func start() -> Bool {
         guard !isRunning else { return true }

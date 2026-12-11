@@ -1,11 +1,10 @@
 import SwiftUI
 
-/// First run: microphone → Input Monitoring → Accessibility → speech model → try it. Each step ticks itself off.
+/// First run: microphone → Accessibility → speech model → try it. Each step ticks itself off.
 struct SetupView: View {
     static let windowID = "setup"
 
-    /// The permissions that have no live signal of their own are in place (the menu also checks that the
-    /// trigger key is being watched; the model downloads by itself).
+    /// The permissions are in place (the model downloads by itself).
     @MainActor static var isComplete: Bool { Permissions.microphoneGranted && InputAccess.canPost }
 
     @Environment(AppSettings.self) private var settings
@@ -35,21 +34,14 @@ struct SetupView: View {
                 }
             }
 
-            step(2, "Allow Input Monitoring", detail: "So Hush notices when you double-tap \(macSettings.triggerKey.shortName), whatever app you're in. Hush doesn't record what you type. Turn on Hush in the list.", done: mac.isListeningForKey) {
-                Button("Open Settings") {
-                    InputAccess.requestListen()
-                    InputAccess.openInputMonitoringSettings()
-                }
-            }
-
-            step(3, "Allow Accessibility", detail: "So Hush can paste the text where you're typing. Turn on Hush in the list.", done: accessibility) {
+            step(2, "Allow Accessibility", detail: "So Hush notices when you double-tap \(macSettings.triggerKey.shortName) in any app, and can paste the text where you're typing. Hush doesn't record what you type. Turn on Hush in the list.", done: accessibility) {
                 Button("Open Settings") {
                     InputAccess.requestPost()
                     InputAccess.openAccessibilitySettings()
                 }
             }
 
-            step(4, "Speech model", detail: modelDetail, done: parakeet.isReady) {
+            step(3, "Speech model", detail: modelDetail, done: parakeet.isReady) {
                 if case .failed = parakeet.status {
                     Button("Retry") { Task { await parakeet.prepare() } }
                 }
@@ -58,7 +50,7 @@ struct SetupView: View {
                 ProgressView(value: progress).padding(.leading, 34)
             }
 
-            step(5, "Try it", detail: "Click below, double-tap \(macSettings.triggerKey.shortName), say something, then tap \(macSettings.triggerKey.shortName) again.", done: !tryText.isEmpty) {
+            step(4, "Try it", detail: "Click below, double-tap \(macSettings.triggerKey.shortName), say something, then tap \(macSettings.triggerKey.shortName) again.", done: !tryText.isEmpty) {
                 EmptyView()
             }
             TextEditor(text: $tryText)
@@ -68,7 +60,7 @@ struct SetupView: View {
                 .padding(6)
                 .background(.background.secondary, in: RoundedRectangle(cornerRadius: 8))
                 .padding(.leading, 34)
-                .disabled(!(microphone && mac.isListeningForKey && accessibility && parakeet.isReady))
+                .disabled(!(microphone && accessibility && parakeet.isReady))
 
             HStack {
                 Spacer()
@@ -86,7 +78,7 @@ struct SetupView: View {
             while !Task.isCancelled {
                 microphone = Permissions.microphoneGranted
                 accessibility = InputAccess.canPost
-                mac.startListening() // starts watching the key once Input Monitoring is allowed
+                if accessibility { mac.startListening() }
                 try? await Task.sleep(for: .seconds(1))
             }
         }

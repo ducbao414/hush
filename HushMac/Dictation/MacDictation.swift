@@ -18,7 +18,7 @@ final class MacDictation {
     private(set) var level: Float = 0
     /// A short notice in the pill ("Didn't catch anything", errors), shown for a few seconds.
     private(set) var notice: String?
-    /// The trigger key is being watched (Input Monitoring or Accessibility is granted).
+    /// The trigger key is being watched (Accessibility is granted).
     private(set) var isListeningForKey = false
 
     let dictation: DictationController
@@ -41,7 +41,7 @@ final class MacDictation {
 
     // MARK: - Trigger key
 
-    /// Starts watching the trigger key, now or as soon as macOS allows it (Input Monitoring).
+    /// Starts watching the trigger key, now or as soon as Accessibility is granted.
     func startListening() {
         if monitor == nil {
             monitor = TriggerMonitor(triggerKey: settings.triggerKey) { event in

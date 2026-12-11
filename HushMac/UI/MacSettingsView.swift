@@ -48,16 +48,6 @@ private struct GeneralTab: View {
                         Button("Open Settings") { InputAccess.openMicrophoneSettings() }
                     }
                 }
-                LabeledContent("Input Monitoring") {
-                    if mac.isListeningForKey {
-                        Label("Allowed", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-                    } else {
-                        Button("Open Settings") {
-                            InputAccess.requestListen()
-                            InputAccess.openInputMonitoringSettings()
-                        }
-                    }
-                }
                 LabeledContent("Accessibility") {
                     if accessibility {
                         Label("Allowed", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
