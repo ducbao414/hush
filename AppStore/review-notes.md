@@ -37,19 +37,18 @@ Hush needs no sign-in, so no demo account. A short screen recording of the steps
 > Hush is a free, open-source dictation app that lives in the menu bar. Double-tap the right Option key, speak, tap it again, and the transcript is typed into the app you're using. Speech is transcribed on the Mac.
 >
 > HOW TO TEST
-> 1. Launch Hush. The setup window asks for Microphone and Accessibility access and downloads the speech model (about 0.5 GB, one time).
+> 1. Launch Hush. The setup window asks for Microphone, Input Monitoring and Accessibility access and downloads the speech model (about 0.5 GB, one time).
 > 2. Open TextEdit and click into a document.
 > 3. Double-tap the right Option key. A pill at the bottom of the screen shows "Listening…". Say a sentence, then tap right Option once. The text is typed into the document. Esc cancels.
 >
 > MICROPHONE
 > Recording happens only between the double-tap and the single tap that ends it, with the pill on screen the whole time. The audio is transcribed on the Mac and isn't uploaded, unless the user turns on optional Gemini cleanup with their own API key and also turns on "Let Gemini hear the audio".
 >
+> INPUT MONITORING
+> Used only to notice the double-tap of the trigger key from any app. An event tap receives modifier-key changes and key-down events. Key-downs are used only to tell a deliberate double-tap from normal typing, and to catch Esc while dictating. Hush doesn't record or store keystrokes. Dictation can also be started from the menu bar menu without it.
+>
 > ACCESSIBILITY
-> Used for three things, all needed for dictating into other apps:
-> 1. Noticing the double-tap from any app. An event tap receives modifier-key changes and key-down events. Key-downs are used only to tell a deliberate double-tap from normal typing, and to catch Esc while dictating. Hush doesn't record or store keystrokes.
-> 2. Typing the transcript: Hush puts it on the pasteboard, posts Command-V to the frontmost app, then puts the user's previous clipboard back.
-> 3. Reading the character before the cursor (of the focused text field, through the Accessibility API), so the text is inserted with a leading space only when it's needed.
-> Without Accessibility, Hush still transcribes and copies the text to the clipboard.
+> Used to type the transcript into the app the user is in: Hush puts it on the pasteboard, posts Command-V (CGEvent) to the frontmost app, then puts the user's previous clipboard back. Hush also reads the character before the cursor in the focused text field, so the text gets a leading space only when it needs one. Without Accessibility, Hush still transcribes and copies the text to the clipboard.
 >
 > NETWORK
 > One-time download of the speech model from Hugging Face. Optional Gemini cleanup as described above. No accounts, analytics or ads.

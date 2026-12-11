@@ -104,7 +104,7 @@ Fallbacks: `Hush – Voice Typing` (19), `Hush Dictation` (14)
 > • Choose the key you double-tap: Right Option, Right Command, Right Shift, Right Control or Fn.
 > • Recent dictations are a click away in the menu bar, so you can copy one again. History can be turned off.
 > • Launch at login, optional sounds.
-> • Needs Microphone access, and Accessibility access to notice the double-tap and to type the text into other apps.
+> • Needs Microphone access, Input Monitoring to notice the double-tap, and Accessibility to type the text into other apps.
 > • The speech model (about 0.5 GB) downloads once, on first launch.
 >
 > Hush is English only for now.

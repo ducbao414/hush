@@ -57,7 +57,8 @@ enum TextInserter {
     }
 
     /// Whether the character before the cursor is part of a word, so the dictation needs a space before
-    /// it ("Hello." + "Next sentence"). Best effort: apps that don't expose their text get no space.
+    /// it ("Hello." + "Next sentence"). Best effort: apps that don't expose their text get no space, and
+    /// so does everything if macOS doesn't let the sandboxed app read other apps' text fields.
     private static func needsLeadingSpace() -> Bool {
         let system = AXUIElementCreateSystemWide()
         var focused: CFTypeRef?

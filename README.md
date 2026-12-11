@@ -23,9 +23,9 @@ Wispr Flow-style: the **keyboard records** through a hidden 1×1 web view (`getU
 - Code: `Shared/KeyboardBridge.swift` (contract), `Hush/Services/KeyboardSession.swift` + `DictationController.swift` (app side), `HushKeyboard/` (extension; `WebMic.swift` records).
 
 ## Mac app
-A menu bar app with the same pipeline: double-tap **right ⌥** (configurable) in any app, speak, tap it again, and the text is pasted at your cursor (your clipboard is restored afterwards); Esc cancels. A floating pill shows the level and progress. Needs Microphone and Accessibility (to see the key system-wide and to paste); not sandboxed. Code: `HushMac/`, sharing `Core/` with the iPhone app.
+A menu bar app with the same pipeline: double-tap **right ⌥** (configurable) in any app, speak, tap it again, and the text is pasted at your cursor (your clipboard is restored afterwards); Esc cancels. A floating pill shows the level and progress. Needs Microphone, Input Monitoring (to notice the key in any app) and Accessibility (to paste). Sandboxed, for the Mac App Store. Code: `HushMac/`, sharing `Core/` with the iPhone app.
 
-Build: `xcodebuild -project Hush.xcodeproj -scheme HushMac -destination 'platform=macOS' -allowProvisioningUpdates build`, then copy `Hush.app` to /Applications (macOS remembers Accessibility per app location).
+Build: `xcodebuild -project Hush.xcodeproj -scheme HushMac -destination 'platform=macOS' -allowProvisioningUpdates build`, then copy `Hush.app` to /Applications (macOS remembers Input Monitoring and Accessibility per app).
 
 ## Build & run on your iPhone
 

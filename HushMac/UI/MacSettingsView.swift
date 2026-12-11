@@ -19,7 +19,7 @@ private struct GeneralTab: View {
     @Environment(ParakeetEngine.self) private var parakeet
     @Environment(MacDictation.self) private var mac
     @Environment(\.openWindow) private var openWindow
-    @State private var accessibility = AccessibilityAccess.isTrusted
+    @State private var accessibility = InputAccess.canPost
     @State private var microphone = Permissions.microphoneGranted
 
     var body: some View {
@@ -45,7 +45,17 @@ private struct GeneralTab: View {
                     if microphone {
                         Label("Allowed", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
                     } else {
-                        Button("Open Settings") { AccessibilityAccess.openMicrophoneSettings() }
+                        Button("Open Settings") { InputAccess.openMicrophoneSettings() }
+                    }
+                }
+                LabeledContent("Input Monitoring") {
+                    if mac.isListeningForKey {
+                        Label("Allowed", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                    } else {
+                        Button("Open Settings") {
+                            InputAccess.requestListen()
+                            InputAccess.openInputMonitoringSettings()
+                        }
                     }
                 }
                 LabeledContent("Accessibility") {
@@ -53,8 +63,8 @@ private struct GeneralTab: View {
                         Label("Allowed", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
                     } else {
                         Button("Open Settings") {
-                            AccessibilityAccess.requestAccess()
-                            AccessibilityAccess.openSettings()
+                            InputAccess.requestPost()
+                            InputAccess.openAccessibilitySettings()
                         }
                     }
                 }
@@ -80,7 +90,7 @@ private struct GeneralTab: View {
         .formStyle(.grouped)
         .task {
             while !Task.isCancelled {
-                accessibility = AccessibilityAccess.isTrusted
+                accessibility = InputAccess.canPost
                 microphone = Permissions.microphoneGranted
                 try? await Task.sleep(for: .seconds(1))
             }

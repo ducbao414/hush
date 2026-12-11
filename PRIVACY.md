@@ -23,7 +23,8 @@ Deleting Hush deletes all of this.
 - **Microphone**: to record your dictation, only while you're dictating.
 - **Notifications** (iPhone, optional): one local notification, sent when Hush is closed while the keyboard is on, to say dictation is paused.
 - **Allow Full Access** (iPhone keyboard): lets the keyboard and the Hush app share storage on your device, which is how the recording and the text get from one to the other. Full Access would also allow network access, but Hush's keyboard never connects to the internet, and nothing you type is logged.
-- **Accessibility** (Mac): to notice the double-tap of your chosen key from any app, to paste the text where you're typing, and to check the character before the cursor so a space is added only when needed. Keystrokes aren't recorded or stored.
+- **Input Monitoring** (Mac): to notice the double-tap of your chosen key from any app. Keystrokes aren't recorded or stored.
+- **Accessibility** (Mac): to paste the text where you're typing, and to check the character before the cursor so a space is added only when needed.
 
 ## Children
 

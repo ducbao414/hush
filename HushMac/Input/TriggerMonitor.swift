@@ -3,10 +3,13 @@ import CoreGraphics
 
 /// Watches the keyboard system-wide for the trigger key (double tap to start, tap to stop) and Esc.
 ///
-/// Uses a Quartz event tap, which needs Accessibility permission. Every key press on the Mac passes
-/// through the tap, so it runs on its own thread and does as little as possible there: a slow tap
-/// would make all typing lag (and macOS disables taps that are too slow). Esc is swallowed only while
-/// recording; everything else passes through untouched.
+/// Uses a Quartz event tap. Every key press on the Mac passes through it, so it runs on its own thread
+/// and does as little as possible there: a slow tap would make all typing lag (and macOS disables taps
+/// that are too slow). Nothing is recorded: key-downs only tell a double-tap from typing, and catch Esc.
+///
+/// A tap that can swallow events (so Esc cancels without also reaching the app you're in) needs more
+/// than macOS may give a sandboxed app; then it falls back to a listen-only tap, which needs only
+/// Input Monitoring, and Esc cancels the dictation and also reaches the app.
 final class TriggerMonitor: @unchecked Sendable {
     enum Event: Sendable { case doubleTap, tap, escape }
 
@@ -38,16 +41,19 @@ final class TriggerMonitor: @unchecked Sendable {
         lock.withLock { swallowsEscape = on }
     }
 
-    /// Installs the tap. Returns false without Accessibility permission (try again once granted).
+    /// Installs the tap. Returns false until macOS allows it (Input Monitoring); try again once granted.
     @discardableResult
     func start() -> Bool {
         guard !isRunning else { return true }
         let mask = CGEventMask(1 << CGEventType.flagsChanged.rawValue) | CGEventMask(1 << CGEventType.keyDown.rawValue)
-        guard let tap = CGEvent.tapCreate(
-            tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
-            eventsOfInterest: mask, callback: triggerTapCallback,
-            userInfo: Unmanaged.passUnretained(self).toOpaque()
-        ) else { return false }
+        let userInfo = Unmanaged.passUnretained(self).toOpaque()
+        func create(_ options: CGEventTapOptions) -> CFMachPort? {
+            CGEvent.tapCreate(
+                tap: .cgSessionEventTap, place: .headInsertEventTap, options: options,
+                eventsOfInterest: mask, callback: triggerTapCallback, userInfo: userInfo
+            )
+        }
+        guard let tap = create(.defaultTap) ?? create(.listenOnly) else { return false }
         lock.withLock { self.tap = tap }
         let thread = Thread { [self] in
             guard let tap = lock.withLock({ self.tap }) else { return }

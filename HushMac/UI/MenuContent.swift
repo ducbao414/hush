@@ -34,7 +34,7 @@ struct MenuContent: View {
         }
 
         Divider()
-        if !SetupView.isComplete || !mac.isListeningForKey {
+        if !SetupView.isComplete || !mac.isListeningForKey || !InputAccess.canPost {
             Button("Finish Setup…") { show { openWindow(id: SetupView.windowID) } }
         }
         Button("Settings…") { show { openSettings() } }
@@ -45,7 +45,7 @@ struct MenuContent: View {
 
     private var status: String {
         if let reason = mac.dictation.notReadyReason { return reason }
-        if !mac.isListeningForKey { return "Allow Accessibility to dictate with \(macSettings.triggerKey.shortName)" }
+        if !mac.isListeningForKey { return "Allow Input Monitoring to dictate with \(macSettings.triggerKey.shortName)" }
         return "Ready: double-tap \(macSettings.triggerKey.shortName) to dictate"
     }
 

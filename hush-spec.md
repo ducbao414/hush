@@ -203,11 +203,11 @@ A menu bar app (no Dock icon) for dictating into any Mac app. Same pipeline as t
 
 - **Trigger (hands-free only):** double-tap a right-hand modifier (default right ⌥; also right ⌘ / ⇧ / ⌃ or Fn) to start, tap it once to finish, Esc to cancel. A tap is a press under 0.35 s with no other key involved; a double tap is two within 0.4 s. Watched with a Quartz event tap on its own thread (so typing never lags); Esc is swallowed only while recording.
 - **Insertion:** the text goes on the clipboard (marked transient for clipboard managers), Hush posts ⌘V, and the previous clipboard is restored 0.6 s later unless something else used it. A space is added first when the character before the cursor (read through the Accessibility API, where the app exposes it) is part of a word.
-- **Permissions:** Microphone and Accessibility (the event tap and posting ⌘V). Not sandboxed (Accessibility needs that), so not for the App Store; Hardened Runtime is on, with the audio-input entitlement, for notarized direct distribution. Without Accessibility the text is only copied.
+- **Permissions:** Microphone, Input Monitoring (the event tap) and Accessibility (posting ⌘V), checked with `CGPreflightListenEventAccess`/`CGPreflightPostEventAccess`. Sandboxed for the Mac App Store (entitlements: app-sandbox, device.audio-input, network.client; Hardened Runtime also on). The tap is created as a filtering tap when macOS allows it (Esc is swallowed while dictating), else listen-only (Esc also reaches the app). The leading-space check reads the focused field through the Accessibility API, which the sandbox may block (then no space is added). Without Accessibility the text is only copied.
 - **Feedback:** a floating pill at the bottom of the screen with the mouse (non-activating panel, never takes focus, ignores clicks): a live level meter while listening, then Transcribing… / Cleaning up…, then notices for 4 s. Optional Tink/Pop sounds.
 - **Menu:** status, Start/Stop/Cancel Dictation, the last 5 dictations (click to copy), Finish Setup…, Settings…, Quit.
 - **Settings:** General (trigger key, sounds, launch at login, permissions, speech model, processing details), Cleanup (mode, Gemini key in the Mac's Keychain, model, audio, vocabulary, Test cleanup), History (keep history, save recordings, list with Copy, Clear).
-- **First run:** a setup window (microphone → Accessibility → speech model → try it), each step ticking itself off; shown at launch until Done.
+- **First run:** a setup window (microphone → Input Monitoring → Accessibility → speech model → try it), each step ticking itself off; shown at launch until Done.
 
 ## Project structure
 
@@ -232,7 +232,7 @@ HushKeyboard/     KeyboardViewController, KeyboardModel (dictation), KeyboardVie
 HushMac/          The Mac app
   App/            HushMacApp (menu bar, Settings, setup window), MacSettings
   Dictation/      MacDictation (trigger → record → pipeline → paste), MicRecorder
-  Input/          TriggerKey + DoubleTapDetector, TriggerMonitor (event tap), TextInserter, AccessibilityAccess
+  Input/          TriggerKey + DoubleTapDetector, TriggerMonitor (event tap), TextInserter, InputAccess
   UI/             MenuContent, PillPanel, SetupView, MacSettingsView
 HushTests/        iOS tests (Core, keyboard, typing)
 HushMacTests/     Mac tests (double-tap detection)

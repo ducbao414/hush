@@ -18,7 +18,7 @@ final class MacDictation {
     private(set) var level: Float = 0
     /// A short notice in the pill ("Didn't catch anything", errors), shown for a few seconds.
     private(set) var notice: String?
-    /// Accessibility is granted and the trigger key is being watched.
+    /// The trigger key is being watched (Input Monitoring or Accessibility is granted).
     private(set) var isListeningForKey = false
 
     let dictation: DictationController
@@ -29,7 +29,7 @@ final class MacDictation {
     @ObservationIgnored private var activity: NSObjectProtocol?
     @ObservationIgnored private var noticeTask: Task<Void, Never>?
     @ObservationIgnored private var stoppedAt: Date?
-    @ObservationIgnored private var accessibilityPoll: Task<Void, Never>?
+    @ObservationIgnored private var permissionPoll: Task<Void, Never>?
 
     init(dictation: DictationController, settings: MacSettings) {
         self.dictation = dictation
@@ -41,7 +41,7 @@ final class MacDictation {
 
     // MARK: - Trigger key
 
-    /// Starts watching the trigger key, now or as soon as Accessibility is granted.
+    /// Starts watching the trigger key, now or as soon as macOS allows it (Input Monitoring).
     func startListening() {
         if monitor == nil {
             monitor = TriggerMonitor(triggerKey: settings.triggerKey) { event in
@@ -49,19 +49,19 @@ final class MacDictation {
             }
         }
         guard !isListeningForKey else { return }
-        if AccessibilityAccess.isTrusted, monitor?.start() == true {
+        if monitor?.start() == true {
             isListeningForKey = true
             return
         }
         // Granting it in System Settings doesn't notify the app; check every second until then.
-        guard accessibilityPoll == nil else { return }
-        accessibilityPoll = Task { [weak self] in
+        guard permissionPoll == nil else { return }
+        permissionPoll = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
                 guard let self else { return }
-                if AccessibilityAccess.isTrusted, self.monitor?.start() == true {
+                if self.monitor?.start() == true {
                     self.isListeningForKey = true
-                    self.accessibilityPoll = nil
+                    self.permissionPoll = nil
                     return
                 }
             }
@@ -151,7 +151,7 @@ final class MacDictation {
         state = .idle
         endActivity()
         if let text = outcome.text, !text.isEmpty {
-            if AccessibilityAccess.isTrusted {
+            if InputAccess.canPost {
                 TextInserter.insert(text)
             } else {
                 TextInserter.copy(text)
