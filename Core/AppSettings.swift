@@ -15,6 +15,7 @@ final class AppSettings {
         static let keepHistory = "keepHistory"
         static let installed = "installed"
         static let cleanupSendsAudio = "cleanupSendsAudio"
+        static let numbersAsDigits = "numbersAsDigits"
     }
 
     private let defaults: UserDefaults
@@ -33,6 +34,11 @@ final class AppSettings {
     /// the audio only helps with real-but-wrong words ("worse" for "rushed").
     var cleanupSendsAudio: Bool {
         didSet { defaults.set(cleanupSendsAudio, forKey: Keys.cleanupSendsAudio) }
+    }
+    /// Write spoken numbers, times and money in Parakeet's text as digits ("12:30 a.m.", "$40"). On by default.
+    /// Gemini cleanup formats numbers itself; this matters when cleanup is off or fails.
+    var numbersAsDigits: Bool {
+        didSet { defaults.set(numbersAsDigits, forKey: Keys.numbersAsDigits) }
     }
     /// One term per line.
     var vocabularyText: String {
@@ -103,6 +109,7 @@ final class AppSettings {
         showProcessingDetails = defaults.object(forKey: Keys.showProcessingDetails) as? Bool ?? true
         keepHistory = defaults.object(forKey: Keys.keepHistory) as? Bool ?? true
         cleanupSendsAudio = defaults.bool(forKey: Keys.cleanupSendsAudio)
+        numbersAsDigits = defaults.object(forKey: Keys.numbersAsDigits) as? Bool ?? true
     }
 
     /// (iOS only.) iOS deletes UserDefaults when the app is uninstalled but keeps its Keychain items, so a reinstall

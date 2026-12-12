@@ -55,7 +55,10 @@ Fallbacks: `Hush Dictation Keyboard` (23), `Hush – Private Dictation` (24)
 
 (about 1,800)
 
-**What's New** (first version): `First release.`
+**What's New**
+- 1.0: `First release.`
+- 1.1:
+  > Numbers now come out as digits. Say "twelve thirty a.m." and Hush writes 12:30 a.m.; "forty dollars" becomes $40, "March third" becomes March 3. Everyday small numbers like "one of the" stay words. It happens on your iPhone, no Gemini cleanup needed. You can turn it off in Settings › Cleanup.
 
 **Category**: Productivity (secondary: Utilities)
 **Price**: Free. No in-app purchases.

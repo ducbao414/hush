@@ -49,6 +49,12 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Toggle("Write numbers as digits", isOn: $settings.numbersAsDigits)
+                } footer: {
+                    Text("\u{201C}twelve thirty a.m.\u{201D} becomes 12:30 a.m., \u{201C}forty dollars\u{201D} becomes $40, on the iPhone. Everyday small numbers (\u{201C}one of the\u{201D}, \u{201C}two kids\u{201D}) stay words. English only; Gemini cleanup formats numbers itself.")
+                }
+
+                Section {
                     TextEditor(text: $settings.vocabularyText)
                         .frame(minHeight: 110)
                         .font(.body.monospaced())

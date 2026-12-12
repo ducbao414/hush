@@ -71,6 +71,14 @@ final class DictationController {
         guard !draft.isEmpty else { return nothingHeard() }
         var stages = [String(format: "%.1fs audio", audio.duration), "Parakeet " + Self.seconds(clock.now - parakeetStart)]
 
+        // Parakeet spells numbers out or not depending on the recording; write them as digits. Gemini still gets
+        // Parakeet's own text (it formats numbers itself); this is what's inserted when cleanup is off or fails.
+        var formatted = draft
+        if settings.numbersAsDigits {
+            formatted = NumberFormatting.format(draft)
+            if formatted != draft { stages.append("digits") }
+        }
+
         // 2. Cleanup: Gemini cleans up the draft (and, if enabled, listens to the audio too).
         let mode = settings.cleanupMode
         var cleaned: String?
@@ -101,19 +109,19 @@ final class DictationController {
         let processingNote = stages.joined(separator: " → ")
 
         // 3. History (+ saved recording for accuracy testing, which works with history off too).
-        let entry = DictationEntry(raw: draft, cleaned: cleaned, mode: mode, errorMessage: errorMessage)
+        let entry = DictationEntry(raw: formatted, cleaned: cleaned, mode: mode, errorMessage: errorMessage)
         entry.processingNote = processingNote
         if settings.saveRecordings {
             entry.audioFileName = RecordingStore.save(audio, sidecar: .init(
                 id: "", createdAt: entry.createdAt, durationSeconds: audio.duration, engine: "parakeet",
-                draft: draft, model: settings.effectiveModelID, mode: mode.rawValue,
+                draft: draft, formatted: formatted == draft ? nil : formatted, model: settings.effectiveModelID, mode: mode.rawValue,
                 vocabulary: settings.vocabulary, cleaned: cleaned, cleanupError: errorMessage,
                 processingNote: processingNote
             ))
         }
         if settings.keepHistory { DictationEntry.insert(entry, into: modelContext) }
 
-        finish(.init(text: cleaned ?? draft, message: notice ?? (settings.showProcessingDetails ? processingNote : nil)))
+        finish(.init(text: cleaned ?? formatted, message: notice ?? (settings.showProcessingDetails ? processingNote : nil)))
     }
 
     private func nothingHeard() {

@@ -11,6 +11,8 @@ enum RecordingStore {
         /// Which recognizer produced the draft (currently always "parakeet").
         var engine: String
         var draft: String
+        /// The draft with numbers written as digits, when that changed it.
+        var formatted: String? = nil
         var model: String
         var mode: String
         var vocabulary: [String]

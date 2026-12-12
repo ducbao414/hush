@@ -22,8 +22,9 @@ settings:
     # Set your Apple Developer Team ID here (or in Xcode > Signing & Capabilities),
     # then re-run `xcodegen`. Not a secret.
     DEVELOPMENT_TEAM: NT29QJ429L
-    MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: "5"
+    # iPhone app + keyboard (their versions must match). The Mac app has its own MARKETING_VERSION below.
+    MARKETING_VERSION: "1.1"
+    CURRENT_PROJECT_VERSION: "6"
     SWIFT_STRICT_CONCURRENCY: complete
     ENABLE_USER_SCRIPT_SANDBOXING: YES
 
@@ -136,6 +137,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.baonguyen.hush.mac
         PRODUCT_NAME: Hush
+        # A separate App Store app with its own version history (not yet released).
+        MARKETING_VERSION: "1.0"
         INFOPLIST_KEY_CFBundleDisplayName: Hush
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor

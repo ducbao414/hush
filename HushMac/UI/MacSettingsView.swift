@@ -109,6 +109,13 @@ private struct CleanupTab: View {
             }
 
             Section {
+                Toggle("Write numbers as digits", isOn: $settings.numbersAsDigits)
+            } footer: {
+                Text("\u{201C}twelve thirty a.m.\u{201D} becomes 12:30 a.m., \u{201C}forty dollars\u{201D} becomes $40, on the Mac. Everyday small numbers (\u{201C}one of the\u{201D}, \u{201C}two kids\u{201D}) stay words. English only; Gemini cleanup formats numbers itself.")
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
                 SecureField("API key", text: $settings.apiKey)
                     .font(.body.monospaced())
                 TextField("Model", text: $settings.modelID, prompt: Text(CleanupService.defaultModel))
